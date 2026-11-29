@@ -1,0 +1,42 @@
+/**
+ * @name state.ts
+ * @functionality SessionState shape and the initial state of a call.
+ * @layer conversation (pure)
+ * @see docs/data-model.md §5
+ */
+import type { StateName } from '../domain/outputs';
+import { emptyFacts } from '../domain/facts';
+import type { ExtractedFacts, FactKey, Facts, Lang, SchemeResult } from '../domain/types';
+
+export interface SessionState {
+  state: StateName;
+  lang: Lang;
+  facts: Facts;
+  /** What free speech produced, kept after confirmation so the facts table can show heard vs confirmed. */
+  heard: ExtractedFacts;
+  factQueue: FactKey[];
+  currentFact: FactKey | null;
+  consecutiveFailures: number;
+  helplineOffered: boolean;
+  skipped: FactKey[];
+  askedMissing: FactKey[];
+  results: SchemeResult[] | null;
+  closedReason: 'opt_out' | 'finished' | null;
+}
+
+export function initialState(lang: Lang): SessionState {
+  return {
+    state: 'GREETING',
+    lang,
+    facts: emptyFacts(),
+    heard: {},
+    factQueue: [],
+    currentFact: null,
+    consecutiveFailures: 0,
+    helplineOffered: false,
+    skipped: [],
+    askedMissing: [],
+    results: null,
+    closedReason: null,
+  };
+}
