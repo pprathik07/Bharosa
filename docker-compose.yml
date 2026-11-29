@@ -1,0 +1,11 @@
+# @name docker-compose.yml
+# @functionality One service: `docker compose up --build`, then open http://localhost:8080.
+# @layer deployment
+# @see Dockerfile (needs no .env file and no API keys)
+services:
+  bharosa:
+    build: .
+    image: bharosa:local
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
