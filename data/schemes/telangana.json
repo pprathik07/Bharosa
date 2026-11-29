@@ -6,7 +6,8 @@
       "id": "widow_pension",
       "name": {
         "en": "Widow pension",
-        "te": "వితంతు పింఛను"
+        "te": "వితంతు పింఛను",
+        "hi": "विधवा पेंशन"
       },
       "status": "SAMPLE",
       "lastChecked": null,
@@ -16,37 +17,49 @@
           "id": "R1",
           "description": {
             "en": "You are widowed",
-            "te": "మీరు వితంతువు"
+            "te": "మీరు వితంతువు",
+            "hi": "आप विधवा हैं"
           },
           "condition": {
             "fact": "maritalStatus",
             "op": "eq",
             "value": "widowed"
-          }
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
         },
         {
           "id": "R2",
           "description": {
             "en": "You are 18 or older",
-            "te": "మీ వయసు 18 లేదా అంతకంటే ఎక్కువ"
+            "te": "మీ వయసు 18 లేదా అంతకంటే ఎక్కువ",
+            "hi": "आपकी उम्र 18 या उससे ज़्यादा है"
           },
           "condition": {
             "fact": "age",
             "op": "gte",
             "value": 18
-          }
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
         },
         {
           "id": "R3",
           "description": {
             "en": "Your monthly income is under 10000 rupees",
-            "te": "మీ నెల ఆదాయం 10000 రూపాయల కంటే తక్కువ"
+            "te": "మీ నెల ఆదాయం 10000 రూపాయల కంటే తక్కువ",
+            "hi": "आपकी महीने की आमदनी 10000 रुपये से कम है"
           },
           "condition": {
             "fact": "monthlyIncome",
             "op": "lt",
             "value": 10000
-          }
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
         }
       ],
       "documents": {
@@ -63,7 +76,8 @@
       "id": "child_scholarship",
       "name": {
         "en": "Child scholarship",
-        "te": "పిల్లల ఉపకార వేతనం"
+        "te": "పిల్లల ఉపకార వేతనం",
+        "hi": "बच्चों की छात्रवृत्ति"
       },
       "status": "SAMPLE",
       "lastChecked": null,
@@ -73,25 +87,33 @@
           "id": "R1",
           "description": {
             "en": "You have a child under 18",
-            "te": "మీకు 18 ఏళ్ల లోపు బిడ్డ ఉన్నారు"
+            "te": "మీకు 18 ఏళ్ల లోపు బిడ్డ ఉన్నారు",
+            "hi": "आपका कोई बच्चा 18 साल से छोटा है"
           },
           "condition": {
             "fact": "hasChildUnder18",
             "op": "eq",
             "value": true
-          }
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
         },
         {
           "id": "R2",
           "description": {
             "en": "Your monthly income is under 20000 rupees",
-            "te": "మీ నెల ఆదాయం 20000 రూపాయల కంటే తక్కువ"
+            "te": "మీ నెల ఆదాయం 20000 రూపాయల కంటే తక్కువ",
+            "hi": "आपकी महीने की आमदनी 20000 रुपये से कम है"
           },
           "condition": {
             "fact": "monthlyIncome",
             "op": "lt",
             "value": 20000
-          }
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
         }
       ],
       "documents": {
@@ -107,7 +129,8 @@
       "id": "ration_card",
       "name": {
         "en": "Ration card",
-        "te": "రేషన్ కార్డు"
+        "te": "రేషన్ కార్డు",
+        "hi": "राशन कार्ड"
       },
       "status": "SAMPLE",
       "lastChecked": null,
@@ -117,25 +140,139 @@
           "id": "R1",
           "description": {
             "en": "You do not already have a ration card",
-            "te": "మీ దగ్గర ఇప్పటికే రేషన్ కార్డు లేదు"
+            "te": "మీ దగ్గర ఇప్పటికే రేషన్ కార్డు లేదు",
+            "hi": "आपके पास पहले से राशन कार्ड नहीं है"
           },
           "condition": {
             "fact": "rationCard",
             "op": "eq",
             "value": false
-          }
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
         },
         {
           "id": "R2",
           "description": {
             "en": "Your monthly income is under 15000 rupees",
-            "te": "మీ నెల ఆదాయం 15000 రూపాయల కంటే తక్కువ"
+            "te": "మీ నెల ఆదాయం 15000 రూపాయల కంటే తక్కువ",
+            "hi": "आपकी महीने की आमदनी 15000 रुपये से कम है"
           },
           "condition": {
             "fact": "monthlyIncome",
             "op": "lt",
             "value": 15000
-          }
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
+        }
+      ],
+      "documents": {
+        "en": [
+          "SAMPLE document 1"
+        ]
+      },
+      "office": {
+        "en": "OFFICE-PLACEHOLDER"
+      }
+    },
+    {
+      "id": "housing_support",
+      "name": {
+        "en": "Housing support",
+        "te": "ఇంటి సహాయం",
+        "hi": "आवास सहायता"
+      },
+      "status": "SAMPLE",
+      "lastChecked": null,
+      "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+      "rules": [
+        {
+          "id": "R1",
+          "description": {
+            "en": "You own no land",
+            "te": "మీకు సొంత భూమి లేదు",
+            "hi": "आपके पास अपनी ज़मीन नहीं है"
+          },
+          "condition": {
+            "fact": "landAcres",
+            "op": "eq",
+            "value": 0
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
+        },
+        {
+          "id": "R2",
+          "description": {
+            "en": "Your monthly income is under 15000 rupees",
+            "te": "మీ నెల ఆదాయం 15000 రూపాయల కంటే తక్కువ",
+            "hi": "आपकी महीने की आमदनी 15000 रुपये से कम है"
+          },
+          "condition": {
+            "fact": "monthlyIncome",
+            "op": "lt",
+            "value": 15000
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
+        }
+      ],
+      "documents": {
+        "en": [
+          "SAMPLE document 1"
+        ]
+      },
+      "office": {
+        "en": "OFFICE-PLACEHOLDER"
+      }
+    },
+    {
+      "id": "skills_training",
+      "name": {
+        "en": "Skills training",
+        "te": "నైపుణ్య శిక్షణ",
+        "hi": "कौशल प्रशिक्षण"
+      },
+      "status": "SAMPLE",
+      "lastChecked": null,
+      "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+      "rules": [
+        {
+          "id": "R1",
+          "description": {
+            "en": "You are 18 or older",
+            "te": "మీ వయసు 18 లేదా అంతకంటే ఎక్కువ",
+            "hi": "आपकी उम्र 18 या उससे ज़्यादा है"
+          },
+          "condition": {
+            "fact": "age",
+            "op": "gte",
+            "value": 18
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
+        },
+        {
+          "id": "R2",
+          "description": {
+            "en": "You are 45 or younger",
+            "te": "మీ వయసు 45 లేదా అంతకంటే తక్కువ",
+            "hi": "आपकी उम्र 45 या उससे कम है"
+          },
+          "condition": {
+            "fact": "age",
+            "op": "lte",
+            "value": 45
+          },
+          "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+          "lastVerifiedAt": null
         }
       ],
       "documents": {

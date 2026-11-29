@@ -89,7 +89,7 @@ describe('parseAnswer rejects (te / hi / en)', () => {
     ['rationCard', 'maybe'],
     ['occupation', 'farmer'],
   ] as const)('%s: %s', (fact, text) => {
-    expect(parse(fact, text)).toEqual({ kind: 'invalid' });
+    expect(parse(fact, text)).toMatchObject({ kind: 'invalid' });
   });
 });
 

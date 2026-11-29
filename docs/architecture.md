@@ -166,7 +166,7 @@ Talking works with **no key**: the default speech is the browser's own. Keys onl
 optional upgrades, through adapters on the existing ports. The app never depends on them.
 
 ```
- browser app ──(only if VITE_EXTRACTOR=model)──► server/  POST /api/extract
+ browser app ──(only if a key is set, D36)──► server/  POST /api/extract
                                                    │ fixed prompt, temperature 0
                                                    ▼
                                               model provider (key in server/.env)

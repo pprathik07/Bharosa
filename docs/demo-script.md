@@ -1,28 +1,26 @@
-# Demo video script (≤ 2:00)
+# Demo video script (≤ 3:00, hook in the first 30 seconds)
 
-Built against the four judging criteria. Every beat shows something a judge scores; nothing is filler.
 Record in Chrome at a normal laptop size. Keep **Prototype controls** ready as the fallback if live
 Telugu recognition misbehaves on the day (they play the same answers through the same speech port).
+Say "simulated call" and "sample rules". Never say "official", "live phone line" or "real SMS".
 
 | Time | Show | Say (one line) | Criterion |
 |---|---|---|---|
-| 0:00–0:12 | Start screen: the one-line promise and **Start the call**. | "Lakshmi is widowed with two children. She doesn't know which schemes she can claim, and the middleman charges her to ask." | Problem fit (30%) |
-| 0:12–0:40 | Tap **Start the call** and speak Telugu: *మా ఆయన చనిపోయి ఏడాది అయింది, ఇద్దరు పిల్లలు, ఇళ్లలో పని చేస్తాను*. The live words appear under the mic, then **Your facts** fills with heard values. | "She just talks, in Telugu. It hears widowed, two children, housework." | Voice depth (30%) |
-| 0:40–1:05 | Age: say *ముప్పై ఐదు, కాదు కాదు, నలభై* → echo shows **40**. Children: say *ముగ్గురు, 12, 9, 4* → **was 2 → now 3**. Then say only *అవును* → "say the value, not just yes". | "Self-corrections work. A heard value is never trusted: she must say it, and a bare yes is refused." | Messy speech (25%) |
-| 1:05–1:20 | Say a Hinglish line: *aath hazaar rupaye*. Then *actually, change my age to 35* → "Changed your age to 35". | "Code-switching works, including Hinglish written in English letters, and she can change any answer by voice." | Voice depth, messy speech |
-| 1:20–1:42 | Results: three verdict cards. Open **How this was decided**: R1 ✓ *you said: widowed*, R3 ✓ *you said: ₹6,000 a month*. Ration card ✕ R1. Say yes → SMS preview. | "Written rules in code decide, rule by rule, with what she said. No AI decides her result. The SMS summary is a preview." | Structured output, UX (15%) |
-| 1:42–1:55 | Open `/tests` → **Run all** → 10/10 passed. Point at the SAMPLE DATA banner. | "Ten required cases, run offline, same code. Rules are sample data until verified." | Reliability (25%) |
-| 1:55–2:00 | Back to the app. | "Bharosa: speak, confirm, know. A phone line is the next step." | — |
+| **0:00–0:30 Hook** | Start the call. Speak *మా ఆయన చనిపోయారు, నా వయసు అరవై రెండు, monthly income మూడు వేలు*. At the age question say only *అవును* → **"say the value, not just yes"**. Say *అరవై రెండు* → **I heard 62**. Jump to the result: **Widow pension: Qualifies**, R1 ✓ R2 ✓ *(you said 62)* R3 ✓ *(you said ₹3,000)*. | "A polite yes never counts. She says the value, and written rules decide, naming each rule." | Voice depth, messy speech |
+| 0:30–0:50 | Start screen and the problem: one line on who it is for. | "Lakshmi is widowed. She doesn't know which schemes she can claim, and the middleman charges her to ask." | Problem fit (30%) |
+| 0:50–1:30 | A fuller call in Telugu: live words under the mic, **Your facts** filling in, then a correction: children *ఇద్దరు కాదు, ముగ్గురు, 12, 9, 4* → **was 2 → now 3**. | "It corrects itself the way people do, and shows what changed." | Messy speech (25%) |
+| 1:30–2:00 | Code-switching: *aath hazaar rupaye* (Hinglish) is understood; then *actually, change my age to 35* → "Changed your age to 35" and the results re-check. | "Telugu, Hindi, English, mixed or in English letters. She can change any answer by voice." | Voice depth (30%) |
+| 2:00–2:25 | Results: open **How this was decided** on two cards (one Qualifies, one Does not qualify). Say yes to the SMS → preview marked **Not sent**. | "No AI decides her result. The SMS is a preview; real SMS needs DLT registration." | Structured output, UX |
+| 2:25–2:45 | `/tests` → **Run all** → 10/10. Point at the SAMPLE DATA banner and a rule's provenance in the JSON. | "Ten required cases, run offline, same code. Every rule carries its own source and date." | Reliability |
+| 2:45–3:00 | Roadmap slide: phone line through the same ports. | "Next: a real phone line plugged into the same ports. The engine doesn't change." | Close |
 
 ## Before recording
 
 - Chrome, microphone allowed, a quiet room. Check that Telugu recognition works on this machine.
-- If the voice for Telugu is missing, the replies still appear on screen; say so rather than hide it.
-- Do one dry run with **Prototype controls → Self-correction** to check the timing.
+- If no Telugu voice is installed, replies still appear on screen; say so rather than hide it.
+- Dry-run the hook twice. It must land inside 30 seconds.
 
-## Honesty checks (judges will notice)
+## Honesty checks
 
-- Say "simulated call" and "sample rules". Never say "official", "live phone line" or "real SMS".
 - Hindi replies fall back to English (shown by a badge); don't claim a full Hindi conversation.
-- Wispr Flow: Flow types into any text field, so dictating into the answer box goes through the same
-  path as typing. Only say this if you have tried it on camera.
+- Mention Wispr Flow only for what you actually did with it.

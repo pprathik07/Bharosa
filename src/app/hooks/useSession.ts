@@ -6,16 +6,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MemoryLogger } from '../../adapters/memoryLogger';
-import { SimulatedInput } from '../../adapters/simulatedInput';
-import { SmsPreviewSender } from '../../adapters/smsPreviewSender';
-import { TextOnlyOutput } from '../../adapters/textOnlyOutput';
-import { TypedInput } from '../../adapters/typedInput';
-import { WebSpeechInput } from '../../adapters/webSpeechInput';
-import { WebSpeechOutput } from '../../adapters/webSpeechOutput';
 import type { Effect } from '../../conversation/effects';
 import type { SessionEvent } from '../../conversation/events';
 import type { MachineContext } from '../../conversation/machine';
 import { reduce } from '../../conversation/machine';
+import { foundAScheme } from '../../conversation/outputs';
 import { phrase } from '../../conversation/phrases';
 import type { SessionState } from '../../conversation/state';
 import { initialState } from '../../conversation/state';
@@ -23,11 +18,12 @@ import type { FactsTableRow, ResultCard, SmsPreview, SpokenLine, StateName } fro
 import type { FactKey, Lang, Scheme } from '../../domain/types';
 import type { Lexicon } from '../../extraction/lexicon';
 import { RuleBasedExtractor } from '../../extraction/ruleBasedExtractor';
+import { extractWithModel, useServerFeatures } from '../aiExtraction';
+import { createPorts, oneUtterancePerLanguage } from './sessionPorts';
 import type { DemoPathId } from '../../i18n/samples';
 import { DEMO_PATHS } from '../../i18n/samples';
 import type { LogEvent } from '../../ports/logger';
 import type { SpeechInputError, Transcript } from '../../ports/speechInput';
-import type { SpeechOutput } from '../../ports/speechOutput';
 
 // How long a scripted demo answer "listens" before it plays, so the mic states are visible.
 const DEMO_LISTEN_MS = 1200;
@@ -78,6 +74,11 @@ export interface SessionView {
 
 export interface Session {
   view: SessionView;
+  sessionsWithScheme: number;
+  /** True when the optional key-gated model extractor is reachable (D2, D36). */
+  aiExtraction: boolean;
+  /** True when the optional server voice can speak languages this device has no voice for (D39). */
+  serverSpeech: boolean;
   micAvailable: boolean;
   tapMic: () => void;
   submitText: (text: string) => void;
@@ -115,10 +116,6 @@ function emptyView(lang: Lang, demo: DemoState): SessionView {
   };
 }
 
-function browserSpeechOutput(): SpeechOutput {
-  return 'speechSynthesis' in globalThis ? new WebSpeechOutput() : new TextOnlyOutput();
-}
-
 function confirmedFact(effects: readonly Effect[]): FactKey | null {
   for (const effect of effects) {
     if (effect.type === 'LOG' && effect.event.type === 'fact_status' && effect.event.status === 'confirmed') return effect.event.fact;
@@ -126,29 +123,37 @@ function confirmedFact(effects: readonly Effect[]): FactKey | null {
   return null;
 }
 
+/** States whose next transcript is the free description (the reducer sends both to describe()). */
+const DESCRIBING: readonly StateName[] = ['GREETING', 'DESCRIBE'];
+
 function isMicRefusal(error: SpeechInputError): boolean {
   return error.kind === 'not_allowed' || error.kind === 'unsupported';
 }
 
 /** Composition root for one conversation: wires the ports to the pure reducer and runs its effects. */
 export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, defaultLang: Lang): Session {
-  const ports = useMemo(
-    () => ({
-      mic: new WebSpeechInput(),
-      demoMic: new SimulatedInput(),
-      keyboard: new TypedInput(),
-      voice: browserSpeechOutput(),
-      sms: new SmsPreviewSender(),
-    }),
-    [],
-  );
+  const ports = useMemo(createPorts, []);
+  const server = useServerFeatures();
+  const aiExtraction = server.model;
+  useEffect(() => {
+    ports.voice.enable(server.speech);
+  }, [ports, server.speech]);
   const ctx = useMemo<MachineContext>(() => ({ schemes, lexicon, extractor: new RuleBasedExtractor(lexicon), phrase }), [schemes, lexicon]);
 
   const noDemo: DemoState = { path: null, step: 0, micBlocked: false };
   const [view, setView] = useState<SessionView>(() => emptyView(defaultLang, noDemo));
+  // Calls in this tab that found at least one scheme; memory only, gone with the tab (D19).
+  const [sessionsWithScheme, setSessionsWithScheme] = useState(0);
+  const countedRef = useRef(new Set<number>());
+  const countFoundScheme = useCallback((session: number) => {
+    if (countedRef.current.has(session)) return;
+    countedRef.current.add(session);
+    setSessionsWithScheme((n) => n + 1);
+  }, []);
   const stateRef = useRef<SessionState>(initialState(defaultLang));
   const loggerRef = useRef(new MemoryLogger());
   const sessionRef = useRef(0);
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
   const speechRef = useRef(0);
   const nextIdRef = useRef(0);
 
@@ -181,6 +186,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
             break;
           case 'SHOW_RESULTS':
             patch(session, (v) => ({ ...v, cards: effect.cards }));
+            if (foundAScheme(effect.cards)) countFoundScheme(session);
             break;
           case 'SHOW_SMS':
             ports.sms.prepare(effect.preview);
@@ -201,7 +207,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       }
       return lines;
     },
-    [addEntry, patch, ports],
+    [addEntry, countFoundScheme, patch, ports],
   );
 
   /** Speaks one turn's lines in order. A newer turn or session silences what is left (the text stays on screen). */
@@ -214,7 +220,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       // Recognition stays off while the app talks, so it never hears itself (D15).
       ports.mic.stop();
       patch(session, (v) => ({ ...v, speaking: true, listening: false }));
-      for (const line of lines) {
+      for (const line of oneUtterancePerLanguage(lines)) {
         if (!current()) return;
         await ports.voice.speak(line);
       }
@@ -270,9 +276,20 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       silence();
       patch(session, (v) => ({ ...v, listening: false, interim: '' }));
       if (transcript.text.trim() !== '') addEntry(session, 'user', transcript.text, stateRef.current.lang);
-      dispatch({ type: 'USER_TRANSCRIPT', transcript });
+      // Answers are handled in order: one given while the model reads the description waits for it instead of being lost.
+      queueRef.current = queueRef.current.then(async () => {
+        if (sessionRef.current !== session) return;
+        const before = stateRef.current;
+        if (!aiExtraction || !DESCRIBING.includes(before.state)) {
+          dispatch({ type: 'USER_TRANSCRIPT', transcript });
+          return;
+        }
+        // Only the free description goes to the model, and only as `heard` facts.
+        const { extraction } = await extractWithModel(transcript.text, before.lang, ctx.extractor);
+        if (sessionRef.current === session) dispatch({ type: 'USER_TRANSCRIPT', transcript, extraction });
+      });
     },
-    [addEntry, dispatch, patch, silence],
+    [addEntry, aiExtraction, ctx, dispatch, patch, silence],
   );
 
   const onError = useCallback(
@@ -404,6 +421,9 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
 
   return {
     view,
+    sessionsWithScheme,
+    aiExtraction,
+    serverSpeech: server.speech,
     micAvailable: ports.mic.isAvailable() || view.demo.path !== null,
     tapMic,
     submitText,

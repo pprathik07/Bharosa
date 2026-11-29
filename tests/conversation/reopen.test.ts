@@ -17,7 +17,7 @@ describe('REOPEN_FACT ("Say again" / tap a fact to change it)', () => {
     const atChildren = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus).state;
     const reopened = reduce(atChildren, { type: 'REOPEN_FACT', fact: 'age' }, ctx);
     expect([reopened.state.state, reopened.state.currentFact]).toEqual(['CONFIRM_FACT', 'age']);
-    expect(reopened.state.factQueue).toEqual(['age', 'children', 'monthlyIncome', 'rationCard']);
+    expect(reopened.state.factQueue).toEqual(['age', 'children', 'landAcres', 'monthlyIncome', 'rationCard']);
     expect(spokenKeys(reopened.effects)).toEqual(['ask_age']);
     expect(reopened.state.facts.age).toMatchObject({ status: 'confirmed', value: 35 });
     const next = reduce(reopened.state, typed('40'), ctx);
@@ -26,7 +26,7 @@ describe('REOPEN_FACT ("Say again" / tap a fact to change it)', () => {
   });
 
   it('after results: re-asks, then re-evaluates with the new answer', () => {
-    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.monthlyIncome, A.rationCard).state;
+    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
     expect(offering.results?.[0]?.outcome).toBe('QUALIFIES');
     const run = play([{ type: 'REOPEN_FACT', fact: 'monthlyIncome' }, typed(A.monthlyIncomeHigh)], offering);
     expect(run.state.results?.[0]).toMatchObject({ outcome: 'DOES_NOT_QUALIFY', failedRuleIds: ['R3'] });
@@ -37,13 +37,13 @@ describe('REOPEN_FACT ("Say again" / tap a fact to change it)', () => {
     const describing = startedWith().state;
     expect(reduce(describing, { type: 'REOPEN_FACT', fact: 'age' }, ctx).effects).toEqual([]);
     const confirming = startedWith(caseInputs.sampleSentence).state;
-    expect(reduce(confirming, { type: 'REOPEN_FACT', fact: 'landAcres' }, ctx).effects).toEqual([]);
+    expect(reduce(confirming, { type: 'REOPEN_FACT', fact: 'occupation' }, ctx).effects).toEqual([]);
     const closed = startedWith('stop').state;
     expect(reduce(closed, { type: 'REOPEN_FACT', fact: 'age' }, ctx).effects).toEqual([]);
   });
 
   it('shows income with Indian digit grouping', () => {
-    const run = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, '150000');
+    const run = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, '150000');
     const rows = run.turns.flat().flatMap((e) => (e.type === 'SHOW_FACTS' ? e.rows : []));
     expect(rows.filter((r) => r.fact === 'monthlyIncome').at(-1)?.confirmed).toBe('₹1,50,000 a month');
   });

@@ -27,8 +27,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
+  /* Long Telugu labels wrap the value under the name instead of pushing it past the card edge. */
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
+}
+
+.fact-name {
+  flex: 1 1 8em;
+  min-width: 0;
 }
 
 .fact-button {
@@ -63,6 +70,10 @@
 }
 
 .fact-side {
+  margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -123,6 +134,20 @@
 }
 
 /* ---------- schemes ---------- */
+
+.counter {
+  margin-top: var(--sp-4);
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: 15px;
+  color: var(--muted-text);
+}
+
+.counter strong {
+  font-size: 22px;
+  color: var(--text);
+}
 
 .tally {
   display: flex;

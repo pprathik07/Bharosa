@@ -52,11 +52,12 @@ function answers(lang: 'te' | 'en', income: string, children?: string): DemoStep
       { text: 'ముప్పై ఐదు' },
       { text: 'వితంతువు' },
       { text: children ?? 'ఇద్దరు, 10, 7' },
+      { text: 'భూమి లేదు' },
       { text: income },
       { text: 'నా దగ్గర రేషన్ కార్డు ఉంది' },
     ];
   }
-  return [{ text: '35' }, { text: 'widowed' }, { text: children ?? 'two children, 10 and 7' }, { text: income }, { text: 'I have a ration card' }];
+  return [{ text: '35' }, { text: 'widowed' }, { text: children ?? 'two children, 10 and 7' }, { text: 'no land' }, { text: income }, { text: 'I have a ration card' }];
 }
 
 const HINDI: readonly DemoStep[] = [
@@ -64,6 +65,7 @@ const HINDI: readonly DemoStep[] = [
   { text: '35' },
   { text: 'विधवा' },
   { text: 'तीन बच्चे, 12, 9 और 4' },
+  { text: 'कोई ज़मीन नहीं' },
   { text: 'आठ हजार' },
   { text: 'मेरे पास राशन कार्ड है' },
   { text: 'हाँ' },
@@ -75,6 +77,7 @@ const HINGLISH: readonly DemoStep[] = [
   { text: 'meri umar 35 saal hai' },
   { text: 'vidhwa' },
   { text: 'do bachche, 10 aur 7' },
+  { text: 'zameen nahi' },
   { text: 'aath hazaar rupaye' },
   { text: 'haan, ration card hai' },
   { text: 'haan' },
@@ -120,6 +123,7 @@ export const DEMO_PATHS: readonly DemoPath[] = [
         { text: 'ముప్పై ఐదు, కాదు కాదు, నలభై' },
         { text: 'వితంతువు' },
         { text: 'ఇద్దరు, 10, 7' },
+        { text: 'భూమి లేదు' },
         { text: 'ఆరు వేలు' },
         { text: 'వయసు తప్పు, ముప్పై ఐదు' },
         { text: 'నా దగ్గర రేషన్ కార్డు ఉంది' },
@@ -130,6 +134,7 @@ export const DEMO_PATHS: readonly DemoPath[] = [
         { text: 'thirty five, actually forty' },
         { text: 'widowed' },
         { text: 'umm two children, 10 and 7' },
+        { text: 'no land' },
         { text: '6000' },
         { text: 'actually, change my age to 35' },
         { text: 'I have a ration card' },

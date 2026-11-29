@@ -1,14 +1,28 @@
 {
   "$comment": "Inputs for the ten required cases (src/testcases/cases.ts). Kept here because Telugu/Hindi text may not appear in src/ outside src/i18n.",
-  "bareReplies": ["yes", "అవును", "हाँ", "ok", "no", "లేదు"],
-  "optOut": ["stop", "వద్దు", "मत करो"],
-  "notOptOut": ["don't stop"],
+  "bareReplies": [
+    "yes",
+    "అవును",
+    "हाँ",
+    "ok",
+    "no",
+    "లేదు"
+  ],
+  "optOut": [
+    "stop",
+    "వద్దు",
+    "मत करो"
+  ],
+  "notOptOut": [
+    "don't stop"
+  ],
   "sampleSentence": "My husband passed away last year, I have two children, I work in people's homes",
   "answers": {
     "age": "35",
     "maritalStatus": "widowed",
     "children": "two children, 10 and 7",
     "childrenCorrected": "three children, 12, 9 and 4",
+    "landAcres": "no land",
     "monthlyIncome": "6000",
     "monthlyIncomeHigh": "12000",
     "dontKnow": "I don't know",

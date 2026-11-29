@@ -111,10 +111,11 @@ interface SchemesColumnProps {
   cards: readonly ResultCard[];
   sms: SmsPreview | null;
   schemeNames: readonly string[];
+  sessionsWithScheme: number;
   lang: Lang;
 }
 
-export function SchemesColumn({ cards, sms, schemeNames, lang }: SchemesColumnProps): JSX.Element {
+export function SchemesColumn({ cards, sms, schemeNames, sessionsWithScheme, lang }: SchemesColumnProps): JSX.Element {
   return (
     <section className="card" aria-labelledby="schemes-title">
       <div className="card-head">
@@ -156,6 +157,10 @@ export function SchemesColumn({ cards, sms, schemeNames, lang }: SchemesColumnPr
         </div>
       )}
       {sms !== null && <Sms preview={sms} lang={lang} />}
+      <p className="counter">
+        <Bi k="ui_sessions_found" lang={lang} />
+        <strong>{sessionsWithScheme}</strong>
+      </p>
     </section>
   );
 }

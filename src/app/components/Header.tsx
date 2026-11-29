@@ -17,12 +17,13 @@ interface HeaderProps {
   lang: Lang;
   theme: Theme;
   fallbackUsed: boolean;
+  aiExtraction: boolean;
   onLanguage: (lang: Lang) => void;
   onTheme: () => void;
   onStartOver: () => void;
 }
 
-export function Header({ lang, theme, fallbackUsed, onLanguage, onTheme, onStartOver }: HeaderProps): JSX.Element {
+export function Header({ lang, theme, fallbackUsed, aiExtraction, onLanguage, onTheme, onStartOver }: HeaderProps): JSX.Element {
   return (
     <header className="topbar">
       <a className="wordmark" href="/" aria-label={label('ui_app_name', 'en')}>
@@ -33,8 +34,8 @@ export function Header({ lang, theme, fallbackUsed, onLanguage, onTheme, onStart
       </a>
       <div className="topbar-controls">
         {/* Says plainly that nothing needs a key: the app is fully usable as shipped (D2, D21). */}
-        <span className="pill pill-mode" title={label('ui_mode_basic_hint', lang)}>
-          {label('ui_mode_basic', lang)}
+        <span className="pill pill-mode" title={label(aiExtraction ? 'ui_mode_ai_hint' : 'ui_mode_basic_hint', lang)}>
+          {label(aiExtraction ? 'ui_mode_ai' : 'ui_mode_basic', lang)}
         </span>
         {fallbackUsed && <span className="pill pill-quiet">{label('ui_fallback_used', lang)}</span>}
         <button type="button" className="icon-button" aria-label={label('ui_theme', lang)} title={label('ui_theme', lang)} onClick={onTheme}>

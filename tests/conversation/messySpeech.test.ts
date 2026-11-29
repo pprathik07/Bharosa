@@ -110,7 +110,7 @@ describe('code-switching in romanized Hindi and Telugu', () => {
 
 describe('revising an earlier answer by voice', () => {
   const ctx = machineContext();
-  const atIncome = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children).state;
+  const atIncome = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres).state;
 
   it('"actually, change my age to 40" updates age and asks the open question again', () => {
     const next = reduce(atIncome, typed('actually, change my age to 40'), ctx);
@@ -134,7 +134,7 @@ describe('revising an earlier answer by voice', () => {
   });
 
   it('after the results, a revision re-checks every scheme', () => {
-    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.monthlyIncome, A.rationCard).state;
+    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
     const next = reduce(offering, typed('actually, my income is 12000'), ctx);
     expect(next.state.results?.[0]).toMatchObject({ schemeId: 'widow_pension', outcome: 'DOES_NOT_QUALIFY', failedRuleIds: ['R3'] });
     expect(spokenKeys(next.effects)[0]).toBe('revised_ack');
@@ -146,7 +146,7 @@ describe('revising an earlier answer by voice', () => {
     const own = reduce(atChildren, typed('actually two children, 10 and 7'), ctx);
     expect(own.state.facts.children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [10, 7] } });
     const vague = reduce(atIncome, typed('change my age'), ctx);
-    expect(spokenKeys(vague.effects)).toEqual(['reask_value', 'ask_monthlyIncome']);
+    expect(spokenKeys(vague.effects)).toEqual(['reask_rephrase', 'ask_monthlyIncome']);
     expect(vague.state.facts.age.value).toBe(35);
   });
 });

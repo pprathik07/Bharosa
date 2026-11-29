@@ -83,6 +83,9 @@ export interface Rule {
   id: string;                  // unique within the scheme, e.g. "R1"
   description: Localized;      // plain words, <= 20 words
   condition: Condition;
+  status: DataStatus;          // D35: each rule has its own provenance
+  sourceUrl: string;           // "SOURCE-URL-PLACEHOLDER" while SAMPLE; https:// once VERIFIED
+  lastVerifiedAt: string | null; // ISO date once VERIFIED; null while SAMPLE
 }
 
 export type DataStatus = 'SAMPLE' | 'VERIFIED';
@@ -106,6 +109,8 @@ export interface SchemeFile {
 
 **Validation rules (enforced by zod + `tests/data/`):**
 - `VERIFIED` requires `lastChecked` (ISO date) and an `https://` `sourceUrl`.
+- Every **rule** carries the same pair (`status`, `sourceUrl`, `lastVerifiedAt`) with the same rules (D35).
+  A `VERIFIED` scheme needs every rule `VERIFIED`; a `SAMPLE` scheme may have some rules verified already.
 - `SAMPLE` requires `sourceUrl === "SOURCE-URL-PLACEHOLDER"`.
 - Rule IDs unique within a scheme; scheme IDs unique within the file.
 - `Condition.value` type matches its fact (number for age/income/land, boolean for

@@ -21,7 +21,7 @@ const SAMPLE = caseInputs.sampleSentence;
 const ctx = machineContext();
 
 function reachedStates(): Record<StateName, SessionState> {
-  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.monthlyIncome, A.rationCard).state;
+  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
   return {
     GREETING: initialState('en'),
     DESCRIBE: startedWith().state,
@@ -74,7 +74,7 @@ describe('global guards', () => {
 
   it('typed input never triggers low confidence, even when empty', () => {
     const next = reduce(startedWith(SAMPLE).state, typed(''), ctx);
-    expect(spokenKeys(next.effects)).toEqual(['reask_value', 'ask_age']);
+    expect(spokenKeys(next.effects)).toEqual(['reask_rephrase', 'ask_age']);
   });
 
   it('not_allowed / unsupported show typed input and are not failures', () => {
@@ -128,36 +128,37 @@ describe('confirmation', () => {
   });
 
   it('asks every deciding fact, in order, even ones already heard', () => {
-    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.monthlyIncome);
+    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome);
     expect(run.turns.slice(1).map((t) => spokenKeys(t).at(-1))).toEqual([
       'ask_age',
       'ask_maritalStatus',
       'ask_children',
+      'ask_landAcres',
       'ask_monthlyIncome',
       'ask_rationCard',
     ]);
   });
 
   it('re-asks a missing fact only once (D18)', () => {
-    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.dontKnow, A.rationCard, A.dontKnow);
+    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard, A.dontKnow);
     expect(run.state.askedMissing).toEqual(['monthlyIncome']);
     expect(run.state.state).toBe('SMS_OFFER');
     expect(run.state.results?.[0]?.outcome).toBe('MAY_QUALIFY');
   });
 
   it('a late answer to ask_missing updates the results', () => {
-    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.dontKnow, A.rationCard, A.monthlyIncome);
+    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard, A.monthlyIncome);
     expect(run.state.results?.[0]?.outcome).toBe('QUALIFIES');
     expect(run.state.state).toBe('SMS_OFFER');
   });
 });
 
 describe('results and SMS offer', () => {
-  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.monthlyIncome, A.rationCard).state;
+  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
 
   it('speaks one headline per scheme, then documents/office, then the SAMPLE notice, then the offer', () => {
-    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.monthlyIncome, A.rationCard);
-    expect(spokenKeys(run.turns.at(-1) ?? [])).toEqual(['result_qualifies', 'result_qualifies', 'result_not', 'docs_office', 'sample_notice', 'sms_offer']);
+    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard);
+    expect(spokenKeys(run.turns.at(-1) ?? [])).toEqual(['result_qualifies', 'result_qualifies', 'result_not', 'result_qualifies', 'result_qualifies', 'docs_office', 'sample_notice', 'sms_offer']);
   });
 
   it('yes shows the SMS preview and closes', () => {

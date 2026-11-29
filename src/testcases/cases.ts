@@ -39,7 +39,7 @@ function inputs(): ReturnType<typeof caseContext>['inputs'] {
 
 function answersA(income: string): string[] {
   const a = inputs().answers;
-  return [inputs().sampleSentence, a.age, a.maritalStatus, a.children, income, a.rationCard];
+  return [inputs().sampleSentence, a.age, a.maritalStatus, a.children, a.landAcres, income, a.rationCard];
 }
 
 function result(state: SessionState, schemeId: string): SchemeResult | null {
@@ -140,7 +140,7 @@ const bareYesRejected: RequiredCase = {
   summary: 'At the ration-card question a bare yes / no / ok (te / hi / en) is rejected and the question is asked again.',
   run: () => {
     const a = inputs().answers;
-    const before = startedWith(inputs().sampleSentence, a.age, a.maritalStatus, a.children, a.monthlyIncome).state;
+    const before = startedWith(inputs().sampleSentence, a.age, a.maritalStatus, a.children, a.landAcres, a.monthlyIncome).state;
     const ctx = machineContext();
     const checks: Check[] = [check('reached the ration-card question', ['CONFIRM_FACT', 'rationCard'], [before.state, before.currentFact])];
     for (const reply of inputs().bareReplies) {

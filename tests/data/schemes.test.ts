@@ -10,6 +10,13 @@ import schemeJson from '../../data/schemes/telangana.json';
 
 type Json = Record<string, unknown>;
 
+const SAMPLE_RULE = { status: 'SAMPLE', sourceUrl: 'SOURCE-URL-PLACEHOLDER', lastVerifiedAt: null };
+const VERIFIED_RULE = { status: 'VERIFIED', sourceUrl: 'https://example.gov.in/scheme', lastVerifiedAt: '2026-11-29' };
+
+function withRules(scheme: Json, provenance: Json): Json {
+  return { ...scheme, rules: (scheme.rules as Json[]).map((r) => ({ ...r, ...provenance })) };
+}
+
 function validScheme(): Json {
   return structuredClone(schemeJson.schemes[0]) as Json;
 }
@@ -31,8 +38,8 @@ function issuesOf(raw: unknown): string {
 describe('data/schemes/telangana.json', () => {
   const file = loadSchemes(schemeJson, 'telangana.json');
 
-  it('is valid and has the three v1 schemes (D4)', () => {
-    expect(file.schemes.map((s) => s.id)).toEqual(['widow_pension', 'child_scholarship', 'ration_card']);
+  it('is valid and has the five SAMPLE schemes promised in the brief', () => {
+    expect(file.schemes.map((s) => s.id)).toEqual(['widow_pension', 'child_scholarship', 'ration_card', 'housing_support', 'skills_training']);
   });
 
   it('every scheme is SAMPLE with the placeholder source until a human verifies it (D13)', () => {
@@ -62,9 +69,30 @@ describe('loadSchemes rejects bad data, naming file and field', () => {
     expect(issuesOf(fileWith(s))).toContain('schemes.0.lastChecked: must be an ISO date');
   });
 
-  it('accepts a correctly VERIFIED scheme', () => {
-    const s = { ...validScheme(), status: 'VERIFIED', lastChecked: '2026-11-29', sourceUrl: 'https://example.gov.in/scheme' };
+  it('accepts a correctly VERIFIED scheme whose rules are all VERIFIED', () => {
+    const s = { ...withRules(validScheme(), VERIFIED_RULE), status: 'VERIFIED', lastChecked: '2026-11-29', sourceUrl: 'https://example.gov.in/scheme' };
     expect(() => loadSchemes(fileWith(s), 'ok.json')).not.toThrow();
+  });
+
+  it('rejects a VERIFIED scheme that still has a SAMPLE rule', () => {
+    const s = { ...validScheme(), status: 'VERIFIED', lastChecked: '2026-11-29', sourceUrl: 'https://example.gov.in/scheme' };
+    expect(issuesOf(fileWith(s))).toContain('schemes.0.rules.0.status: a VERIFIED scheme needs every rule VERIFIED');
+  });
+
+  it('allows one VERIFIED rule inside a SAMPLE scheme (verification can go rule by rule)', () => {
+    const s = validScheme();
+    s.rules = (s.rules as Json[]).map((r, i) => (i === 0 ? { ...r, ...VERIFIED_RULE } : r));
+    expect(() => loadSchemes(fileWith(s), 'ok.json')).not.toThrow();
+  });
+
+  it("checks each rule's own provenance", () => {
+    const fakeSource = withRules(validScheme(), { ...SAMPLE_RULE, sourceUrl: 'https://example.gov.in' });
+    expect(issuesOf(fileWith(fakeSource))).toContain("schemes.0.rules.0.sourceUrl: SAMPLE requires 'SOURCE-URL-PLACEHOLDER'");
+    const undated = withRules(validScheme(), { ...VERIFIED_RULE, lastVerifiedAt: null });
+    expect(issuesOf(fileWith(undated))).toContain('schemes.0.rules.0.lastVerifiedAt: VERIFIED requires a date');
+    const missing = withRules(validScheme(), {});
+    const bare = { ...missing, rules: (missing.rules as Json[]).map(({ id, description, condition }) => ({ id, description, condition })) };
+    expect(issuesOf(fileWith(bare))).toContain('schemes.0.rules.0.status');
   });
 
   it.each([
@@ -75,21 +103,21 @@ describe('loadSchemes rejects bad data, naming file and field', () => {
     ['hasChildUnder18', 1],
   ])('condition value type must match fact %s', (fact, value) => {
     const s = validScheme();
-    s.rules = [{ id: 'R1', description: { en: 'x' }, condition: { fact, op: 'eq', value } }];
+    s.rules = [{ id: 'R1', description: { en: 'x' }, condition: { fact, op: 'eq', value } , ...SAMPLE_RULE }];
     expect(issuesOf(fileWith(s))).toContain('schemes.0.rules.0.condition');
   });
 
   it('a numeric op on a boolean fact', () => {
     const s = validScheme();
-    s.rules = [{ id: 'R1', description: { en: 'x' }, condition: { fact: 'rationCard', op: 'lt', value: true } }];
+    s.rules = [{ id: 'R1', description: { en: 'x' }, condition: { fact: 'rationCard', op: 'lt', value: true } , ...SAMPLE_RULE }];
     expect(issuesOf(fileWith(s))).toContain('schemes.0.rules.0.condition.op');
   });
 
   it('duplicate rule and scheme ids', () => {
     const s = validScheme();
     s.rules = [
-      { id: 'R1', description: { en: 'a' }, condition: { fact: 'age', op: 'gte', value: 18 } },
-      { id: 'R1', description: { en: 'b' }, condition: { fact: 'age', op: 'lt', value: 60 } },
+      { id: 'R1', description: { en: 'a' }, condition: { fact: 'age', op: 'gte', value: 18 } , ...SAMPLE_RULE },
+      { id: 'R1', description: { en: 'b' }, condition: { fact: 'age', op: 'lt', value: 60 } , ...SAMPLE_RULE },
     ];
     expect(issuesOf(fileWith(s))).toContain("schemes.0.rules.1.id: duplicate rule id 'R1'");
     expect(issuesOf({ state: 'telangana', schemes: [validScheme(), validScheme()] })).toContain("schemes.1.id: duplicate scheme id 'widow_pension'");

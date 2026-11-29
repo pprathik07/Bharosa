@@ -44,6 +44,8 @@ describe('buildSmsPreview', () => {
       'Widow pension: Qualifies (R1, R2, R3)',
       'Child scholarship: Qualifies (R1, R2)',
       'Ration card: Does not qualify (R1)',
+      'Housing support: May qualify (R2)',
+      'Skills training: Qualifies (R1, R2)',
       'Documents: SAMPLE document 1, SAMPLE document 2',
       'Office: OFFICE-PLACEHOLDER',
       'Source: SOURCE-URL-PLACEHOLDER',

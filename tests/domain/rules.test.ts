@@ -15,7 +15,7 @@ import { confirmedFacts, deepFreeze, factsA, heardFacts } from '../fixtures/fact
 const SCHEMES = loadSchemes(schemeJson, 'telangana.json').schemes;
 
 function rule(condition: Condition, id = 'R1'): Rule {
-  return { id, description: { en: 'test rule' }, condition };
+  return { id, description: { en: 'test rule' }, condition, status: 'SAMPLE', sourceUrl: SOURCE_URL_PLACEHOLDER, lastVerifiedAt: null };
 }
 
 function scheme(rules: Rule[]): Scheme {
@@ -156,7 +156,7 @@ describe('worked examples from rules-engine.md', () => {
   });
 
   it('keeps scheme order', () => {
-    expect(evaluateAll(SCHEMES, factsA()).map((r) => r.schemeId)).toEqual(['widow_pension', 'child_scholarship', 'ration_card']);
+    expect(evaluateAll(SCHEMES, factsA()).map((r) => r.schemeId)).toEqual(['widow_pension', 'child_scholarship', 'ration_card', 'housing_support', 'skills_training']);
   });
 });
 

@@ -103,7 +103,7 @@ the rule-based extractor must meet, and the contract a future `ModelExtractor` m
 - A valid server response is merged: model wins on overlap, `schemeKeywordFound` is an OR.
 - Invalid JSON, extra fields, free text, or out-of-range values are rejected → rule-based fallback.
 - A response slower than 4 s is aborted → rule-based fallback.
-- No key / server down / `VITE_EXTRACTOR=rules` → app behaves exactly as in the base cases and
+- No key / server down / no key in `.env` → app behaves exactly as in the base cases and
   shows the "basic mode" badge.
 - A model-invented fact is stored as `heard` only; a direct answer overrides it (reuse case 4).
 - The full ten-case suite passes with the server completely absent.

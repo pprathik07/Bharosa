@@ -49,9 +49,34 @@ const ConditionSchema = z.discriminatedUnion('fact', [
   z.object({ fact: z.literal('maritalStatus'), op: EqualityOp, value: z.enum(['widowed', 'married', 'single']) }).strict(),
 ]);
 
+type Provenance = { status: 'SAMPLE' | 'VERIFIED'; sourceUrl: string; date: string | null; dateField: string };
+
+/** SAMPLE carries placeholders and no date; VERIFIED needs a real https source and the date it was checked. */
+function checkProvenance(p: Provenance, ctx: z.RefinementCtx): void {
+  if (p.status === 'VERIFIED') {
+    if (p.date === null) ctx.addIssue({ code: 'custom', path: [p.dateField], message: 'VERIFIED requires a date' });
+    if (!p.sourceUrl.startsWith('https://')) ctx.addIssue({ code: 'custom', path: ['sourceUrl'], message: 'VERIFIED requires an https:// URL' });
+    return;
+  }
+  if (p.sourceUrl !== SOURCE_URL_PLACEHOLDER) {
+    ctx.addIssue({ code: 'custom', path: ['sourceUrl'], message: `SAMPLE requires '${SOURCE_URL_PLACEHOLDER}'` });
+  }
+  if (p.date !== null) ctx.addIssue({ code: 'custom', path: [p.dateField], message: 'SAMPLE must have null' });
+}
+
 const RuleSchema = z
-  .object({ id: z.string().regex(/^R\d+$/), description: localized(Description), condition: ConditionSchema })
-  .strict();
+  .object({
+    id: z.string().regex(/^R\d+$/),
+    description: localized(Description),
+    condition: ConditionSchema,
+    status: z.enum(['SAMPLE', 'VERIFIED']),
+    sourceUrl: z.string(),
+    lastVerifiedAt: z.string().regex(ISO_DATE, 'must be an ISO date YYYY-MM-DD').nullable(),
+  })
+  .strict()
+  .superRefine((rule, ctx) => {
+    checkProvenance({ status: rule.status, sourceUrl: rule.sourceUrl, date: rule.lastVerifiedAt, dateField: 'lastVerifiedAt' }, ctx);
+  });
 
 const SchemeSchema = z
   .object({
@@ -66,16 +91,12 @@ const SchemeSchema = z
   })
   .strict()
   .superRefine((scheme, ctx) => {
+    checkProvenance({ status: scheme.status, sourceUrl: scheme.sourceUrl, date: scheme.lastChecked, dateField: 'lastChecked' }, ctx);
+    // A verified scheme cannot hide a rule nobody has checked.
     if (scheme.status === 'VERIFIED') {
-      if (scheme.lastChecked === null) ctx.addIssue({ code: 'custom', path: ['lastChecked'], message: 'VERIFIED requires a date' });
-      if (!scheme.sourceUrl.startsWith('https://')) {
-        ctx.addIssue({ code: 'custom', path: ['sourceUrl'], message: 'VERIFIED requires an https:// URL' });
-      }
-    } else {
-      if (scheme.sourceUrl !== SOURCE_URL_PLACEHOLDER) {
-        ctx.addIssue({ code: 'custom', path: ['sourceUrl'], message: `SAMPLE requires '${SOURCE_URL_PLACEHOLDER}'` });
-      }
-      if (scheme.lastChecked !== null) ctx.addIssue({ code: 'custom', path: ['lastChecked'], message: 'SAMPLE must have null' });
+      scheme.rules.forEach((rule, i) => {
+        if (rule.status !== 'VERIFIED') ctx.addIssue({ code: 'custom', path: ['rules', i, 'status'], message: 'a VERIFIED scheme needs every rule VERIFIED' });
+      });
     }
     const seen = new Set<string>();
     scheme.rules.forEach((rule, i) => {

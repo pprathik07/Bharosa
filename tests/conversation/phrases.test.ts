@@ -29,8 +29,22 @@ describe('phrase bank', () => {
     for (const key of PHRASE_KEYS) {
       const expected = placeholders(EN[key]).sort();
       expect(placeholders(TE[key]).sort(), `te.${key}`).toEqual(expected);
-      const hi = HI[key];
-      if (hi !== undefined) expect(placeholders(hi).sort(), `hi.${key}`).toEqual(expected);
+      expect(placeholders(HI[key]).sort(), `hi.${key}`).toEqual(expected);
+    }
+  });
+
+  it('Hindi is complete: a Hindi call never falls back to English (D40)', () => {
+    for (const key of PHRASE_KEYS) {
+      expect(HI[key].trim(), `hi.${key}`).not.toBe('');
+      const params = Object.fromEntries(placeholders(EN[key]).map((name) => [name, 'x']));
+      expect(phrase(key, 'hi', params).fallbackLanguageUsed, `hi.${key}`).toBe(false);
+    }
+  });
+
+  it('Hindi lines are in Devanagari (only product names, placeholders, AI, SMS, API and Enter may be Latin)', () => {
+    const allowed = /\{\w+\}|\b(AI|SMS|API|Enter|Chrome|Google|Microsoft|Edge)\b|\/tests/g;
+    for (const key of PHRASE_KEYS) {
+      expect(HI[key].replace(allowed, '').match(/[A-Za-z]/g), `hi.${key}`).toBeNull();
     }
   });
 
@@ -53,10 +67,10 @@ describe('phrase()', () => {
     });
   });
 
-  it('falls back to English and flags it', () => {
+  it('speaks Hindi in a Hindi call, not the English fallback', () => {
     const line = phrase('greeting', 'hi');
-    expect(line.text).toBe(EN.greeting);
-    expect(line.fallbackLanguageUsed).toBe(true);
+    expect(line.text).toBe(HI.greeting);
+    expect(line.fallbackLanguageUsed).toBe(false);
     expect(line.lang).toBe('hi');
   });
 

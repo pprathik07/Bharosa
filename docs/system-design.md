@@ -72,18 +72,17 @@ also what the optional live link is).
 ```
 # Default UI/reply language: te | hi | en
 VITE_DEFAULT_LANG=te
-# Extractor: rules (default) | model. 'model' needs the optional server and a key (D2).
-VITE_EXTRACTOR=rules
 ```
 
 There must be **no** variable that is required to start. The app must also run with no `.env`
 file at all.
 
-Optional server config (`server/.env`, never committed): `MODEL_PROVIDER`, `MODEL_API_KEY`,
-`MODEL_NAME`, `PORT`. Start it with `npm run dev:full`; plain `npm run dev` never starts it. If the
-server is down, unreachable, slow (> 4 s), or the key is missing, the app silently uses the
-rule-based extractor and shows a small "basic mode" badge. When the model path is active the UI
-shows "AI extraction on" (D24).
+Optional model config (`.env` or `server/.env`, never committed): `GEMINI_API_KEY` or
+`ANTHROPIC_API_KEY`, and optionally `MODEL_NAME`. The routes live in the Vite dev server
+(`server/apiPlugin.ts`), so `npm run dev` is all it takes; the static build (Docker) has no route
+and stays in basic mode. If the key is missing, the route is unreachable, slow (> 4 s) or returns
+anything off-schema, the app silently uses the rule-based extractor and shows "Basic mode". When a
+key is configured the badge reads "AI extraction on" (D24, D36).
 
 ## 6. Logging
 
@@ -129,7 +128,6 @@ Rules for components:
 
 ```
 dev        vite
-dev:full   vite + node server (optional, needs keys)
 build      tsc --noEmit && vite build
 preview    vite preview
 test       vitest run
@@ -149,7 +147,8 @@ lint       eslint . --max-warnings 0
 
 ## 11. Model extractor (key-gated, in v1 scope)
 
-Flow in the hook, **only in the `DESCRIBE` state and only when `VITE_EXTRACTOR=model`**:
+Flow in the hook, **only for the first description (`GREETING` or `DESCRIBE`) and only when
+`/api/extract/status` reports a key** (D36):
 
 1. Start the rule-based extraction (sync) as the baseline.
 2. Call `ModelExtractor.extractAsync(text, lang, signal)` with a 4 s abort timeout.

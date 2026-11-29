@@ -95,6 +95,10 @@ export interface Rule {
   id: string;
   description: Localized;
   condition: Condition;
+  /** Each rule carries its own provenance, because a single income ceiling can change on its own (D35). */
+  status: DataStatus;
+  sourceUrl: string;
+  lastVerifiedAt: string | null;
 }
 
 export type DataStatus = 'SAMPLE' | 'VERIFIED';

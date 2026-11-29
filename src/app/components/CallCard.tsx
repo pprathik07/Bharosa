@@ -17,6 +17,8 @@ import { label } from './text';
 interface CallCardProps {
   view: SessionView;
   micAvailable: boolean;
+  /** False when this device has no voice for the call's language: replies are then text only. */
+  voiceReady: boolean;
   onStart: () => void;
   onText: (text: string) => void;
 }
@@ -126,7 +128,7 @@ function Suggestions({ view, onText }: { view: SessionView; onText: (text: strin
   );
 }
 
-export function CallCard({ view, micAvailable, onStart, onText }: CallCardProps): JSX.Element {
+export function CallCard({ view, micAvailable, voiceReady, onStart, onText }: CallCardProps): JSX.Element {
   return (
     <section className="card call-card" aria-labelledby="call-title">
       <div className="card-head">
@@ -139,6 +141,11 @@ export function CallCard({ view, micAvailable, onStart, onText }: CallCardProps)
           </span>
         )}
       </div>
+      {!voiceReady && (
+        <p className="notice no-voice" role="status">
+          <Bi k="ui_no_voice" lang={view.lang} layout="stack" />
+        </p>
+      )}
       {view.stateName === 'GREETING' ? (
         <StartState lang={view.lang} micAvailable={micAvailable} onStart={onStart} />
       ) : (

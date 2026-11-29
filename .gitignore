@@ -37,3 +37,8 @@ Bharosa-png1/
 *.webp
 *.psd
 *.fig
+
+# Pitch deck material stays out of the repository
+docs/pitch.md
+docs/pitch-deck.html
+docs/Bharosa-pitch-deck.pdf

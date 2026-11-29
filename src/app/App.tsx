@@ -13,6 +13,7 @@ import type { Lexicon } from '../extraction/lexicon';
 import { debugRequested, DEFAULT_LANG } from './config';
 import { loadAppData } from './data';
 import { useSession } from './hooks/useSession';
+import { useVoiceReady } from './useVoiceReady';
 import { Bi } from './components/Bi';
 import { CallCard } from './components/CallCard';
 import { DataErrorScreen } from './components/DataErrorScreen';
@@ -58,6 +59,7 @@ function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
   const required = useMemo(() => requiredFacts(schemes), [schemes]);
   const showDebug = useMemo(() => debugRequested(window.location.search), []);
   const lang = view.lang;
+  const voiceReady = useVoiceReady(lang) || session.serverSpeech;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -75,6 +77,7 @@ function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
         lang={lang}
         theme={theme}
         fallbackUsed={view.fallbackUsed}
+        aiExtraction={session.aiExtraction}
         onLanguage={changeLanguage}
         onTheme={toggleTheme}
         onStartOver={() => {
@@ -91,7 +94,7 @@ function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
         <DemoControls demo={view.demo} lang={lang} onChoose={session.chooseDemo} onToggleMic={session.toggleMicBlocked} />
         <main className="layout">
           <div className="col col-call">
-            <CallCard view={view} micAvailable={session.micAvailable} onStart={session.startCall} onText={session.submitText} />
+            <CallCard view={view} micAvailable={session.micAvailable} voiceReady={voiceReady} onStart={session.startCall} onText={session.submitText} />
             <Dock
               view={view}
               micAvailable={session.micAvailable}
@@ -109,7 +112,13 @@ function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
             <FactsColumn view={view} required={required} onReopen={session.reopen} />
           </div>
           <div className="col">
-            <SchemesColumn cards={view.cards} sms={view.sms} schemeNames={schemes.map((s) => localize(s.name, lang))} lang={lang} />
+            <SchemesColumn
+              cards={view.cards}
+              sms={view.sms}
+              schemeNames={schemes.map((s) => localize(s.name, lang))}
+              sessionsWithScheme={session.sessionsWithScheme}
+              lang={lang}
+            />
             {showDebug && <DebugPanel events={view.logs} lang={lang} />}
           </div>
         </main>

@@ -107,6 +107,11 @@ export function spokenResults(cards: readonly ResultCard[], lang: Lang, phrase: 
   return lines;
 }
 
+/** The brief's reach measure: a call "found a scheme" when at least one scheme came out Qualifies. */
+export function foundAScheme(cards: readonly ResultCard[]): boolean {
+  return cards.some((card) => card.outcome === 'QUALIFIES');
+}
+
 export function helplineParams(): { helpline: string } {
   return { helpline: HELPLINE_PLACEHOLDER };
 }

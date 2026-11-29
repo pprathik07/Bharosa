@@ -12,13 +12,13 @@ import { FACT_KEYS } from '../domain/types';
 import type { Extractor } from '../extraction/extractor';
 import type { Lexicon } from '../extraction/lexicon';
 import { ASK_KEYS, FACT_NAME_KEYS } from '../i18n/keys';
-import { containsPhrase, tokenize } from '../extraction/lexicon';
+import { containsPhrase, coveredBy, tokenize, withoutFillers } from '../extraction/lexicon';
 import type { LogEvent } from '../ports/logger';
 import type { SpeechInputError, Transcript } from '../ports/speechInput';
 import type { FactEntry } from './factValues';
 import { contradicts, displayValue, heardEntry, storeConfirmed, storeHeard } from './factValues';
 import { detectRevision } from './revision';
-import { parseAnswer } from './confirmAnswer';
+import { isBareReply, parseAnswer } from './confirmAnswer';
 import type { Effect } from './effects';
 import type { SessionEvent } from './events';
 import { detectLanguage } from './language';
@@ -120,6 +120,10 @@ class Turn {
 function shownFacts(state: SessionState, schemes: readonly Scheme[]): FactKey[] {
   const required = new Set(requiredFacts(schemes));
   return FACT_KEYS.filter((fact) => required.has(fact) || heardEntry(state.heard, fact) !== null);
+}
+
+function isRepeatRequest(text: string, lexicon: Lexicon): boolean {
+  return coveredBy(withoutFillers(tokenize(text), lexicon), lexicon.groups.repeat);
 }
 
 function isLowConfidence(transcript: Transcript): boolean {
@@ -239,16 +243,26 @@ function applyRevision(turn: Turn, ctx: MachineContext, text: string): boolean {
   return true;
 }
 
-function confirm(turn: Turn, ctx: MachineContext, text: string): Transition {
+function confirm(turn: Turn, ctx: MachineContext, transcript: Transcript): Transition {
+  const text = transcript.text;
   const fact = turn.state.currentFact;
   if (fact === null) return evaluate(turn, ctx);
   // "Actually, change my age to 40" while another question is open: update that fact, then ask this one again.
   if (applyRevision(turn, ctx, text)) return turn.ask(fact).done();
-  const parsed = parseAnswer(fact, text, ctx.lexicon);
+  const children = turn.state.facts.children;
+  const parsed = parseAnswer(fact, text, ctx.lexicon, children.status === 'heard' ? children.value.count : null);
 
   if (parsed.kind === 'invalid') {
+    if (parsed.reason === 'needAges') {
+      // Not a failure: she gave the count. Keep it as heard, so a reply of just the ages completes it.
+      const source = transcript.channel === 'typed' ? 'typed' : 'speech';
+      turn.update({ facts: storeHeard(turn.state.facts, { fact: 'children', value: { count: parsed.count, ages: [] } }, source) });
+      return turn.speak('reask_child_ages', { count: String(parsed.count) }).done();
+    }
     const offer = turn.fail('invalid_answer');
-    turn.speak('reask_value');
+    // Say what to fix: a bare "yes", two answers at once, or something not understood.
+    const bare = isBareReply(withoutFillers(tokenize(text), ctx.lexicon), ctx.lexicon);
+    turn.speak(bare ? 'reask_value' : parsed.reason === 'ambiguous' ? 'reask_one' : 'reask_rephrase');
     if (offer) turn.offerHelpline();
     return turn.ask(fact).done();
   }
@@ -307,13 +321,18 @@ function onTranscript(state: SessionState, event: Extract<SessionEvent, { type: 
   const lang = detectLanguage(transcript.text, state.lang);
   if (lang !== state.lang) turn.log({ type: 'language', lang }).update({ lang });
 
+  // A repeat request (in any language) while a question is open says it again; it is not a failed answer.
+  if ((state.state === 'DESCRIBE' || state.state === 'CONFIRM_FACT') && isRepeatRequest(transcript.text, ctx.lexicon)) {
+    return state.state === 'CONFIRM_FACT' && state.currentFact !== null ? turn.ask(state.currentFact).done() : turn.speak('greeting').done();
+  }
+
   switch (state.state) {
     case 'GREETING':
       return describe(turn.moveTo('DESCRIBE'), ctx, transcript, event);
     case 'DESCRIBE':
       return describe(turn, ctx, transcript, event);
     case 'CONFIRM_FACT':
-      return confirm(turn, ctx, transcript.text);
+      return confirm(turn, ctx, transcript);
     case 'RESULTS':
     case 'SMS_OFFER':
       return smsReply(turn, ctx, transcript.text);
