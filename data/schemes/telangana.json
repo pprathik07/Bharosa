@@ -1,0 +1,151 @@
+{
+  "$comment": "All rules are SAMPLE (D13), not official. Telugu text is DRAFT (D14) and needs review by a Telugu speaker.",
+  "state": "telangana",
+  "schemes": [
+    {
+      "id": "widow_pension",
+      "name": {
+        "en": "Widow pension",
+        "te": "వితంతు పింఛను"
+      },
+      "status": "SAMPLE",
+      "lastChecked": null,
+      "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+      "rules": [
+        {
+          "id": "R1",
+          "description": {
+            "en": "You are widowed",
+            "te": "మీరు వితంతువు"
+          },
+          "condition": {
+            "fact": "maritalStatus",
+            "op": "eq",
+            "value": "widowed"
+          }
+        },
+        {
+          "id": "R2",
+          "description": {
+            "en": "You are 18 or older",
+            "te": "మీ వయసు 18 లేదా అంతకంటే ఎక్కువ"
+          },
+          "condition": {
+            "fact": "age",
+            "op": "gte",
+            "value": 18
+          }
+        },
+        {
+          "id": "R3",
+          "description": {
+            "en": "Your monthly income is under 10000 rupees",
+            "te": "మీ నెల ఆదాయం 10000 రూపాయల కంటే తక్కువ"
+          },
+          "condition": {
+            "fact": "monthlyIncome",
+            "op": "lt",
+            "value": 10000
+          }
+        }
+      ],
+      "documents": {
+        "en": [
+          "SAMPLE document 1",
+          "SAMPLE document 2"
+        ]
+      },
+      "office": {
+        "en": "OFFICE-PLACEHOLDER"
+      }
+    },
+    {
+      "id": "child_scholarship",
+      "name": {
+        "en": "Child scholarship",
+        "te": "పిల్లల ఉపకార వేతనం"
+      },
+      "status": "SAMPLE",
+      "lastChecked": null,
+      "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+      "rules": [
+        {
+          "id": "R1",
+          "description": {
+            "en": "You have a child under 18",
+            "te": "మీకు 18 ఏళ్ల లోపు బిడ్డ ఉన్నారు"
+          },
+          "condition": {
+            "fact": "hasChildUnder18",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "id": "R2",
+          "description": {
+            "en": "Your monthly income is under 20000 rupees",
+            "te": "మీ నెల ఆదాయం 20000 రూపాయల కంటే తక్కువ"
+          },
+          "condition": {
+            "fact": "monthlyIncome",
+            "op": "lt",
+            "value": 20000
+          }
+        }
+      ],
+      "documents": {
+        "en": [
+          "SAMPLE document 1"
+        ]
+      },
+      "office": {
+        "en": "OFFICE-PLACEHOLDER"
+      }
+    },
+    {
+      "id": "ration_card",
+      "name": {
+        "en": "Ration card",
+        "te": "రేషన్ కార్డు"
+      },
+      "status": "SAMPLE",
+      "lastChecked": null,
+      "sourceUrl": "SOURCE-URL-PLACEHOLDER",
+      "rules": [
+        {
+          "id": "R1",
+          "description": {
+            "en": "You do not already have a ration card",
+            "te": "మీ దగ్గర ఇప్పటికే రేషన్ కార్డు లేదు"
+          },
+          "condition": {
+            "fact": "rationCard",
+            "op": "eq",
+            "value": false
+          }
+        },
+        {
+          "id": "R2",
+          "description": {
+            "en": "Your monthly income is under 15000 rupees",
+            "te": "మీ నెల ఆదాయం 15000 రూపాయల కంటే తక్కువ"
+          },
+          "condition": {
+            "fact": "monthlyIncome",
+            "op": "lt",
+            "value": 15000
+          }
+        }
+      ],
+      "documents": {
+        "en": [
+          "SAMPLE document 1"
+        ]
+      },
+      "office": {
+        "en": "OFFICE-PLACEHOLDER"
+      }
+    }
+  ]
+}
