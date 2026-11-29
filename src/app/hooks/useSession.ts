@@ -1,0 +1,418 @@
+/**
+ * @name useSession.ts
+ * @functionality Session hook: wires ports to the reducer, shows effects, speaks, runs demo paths.
+ * @layer app (UI composition root)
+ * @see docs/system-design.md §2
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MemoryLogger } from '../../adapters/memoryLogger';
+import { SimulatedInput } from '../../adapters/simulatedInput';
+import { SmsPreviewSender } from '../../adapters/smsPreviewSender';
+import { TextOnlyOutput } from '../../adapters/textOnlyOutput';
+import { TypedInput } from '../../adapters/typedInput';
+import { WebSpeechInput } from '../../adapters/webSpeechInput';
+import { WebSpeechOutput } from '../../adapters/webSpeechOutput';
+import type { Effect } from '../../conversation/effects';
+import type { SessionEvent } from '../../conversation/events';
+import type { MachineContext } from '../../conversation/machine';
+import { reduce } from '../../conversation/machine';
+import { phrase } from '../../conversation/phrases';
+import type { SessionState } from '../../conversation/state';
+import { initialState } from '../../conversation/state';
+import type { FactsTableRow, ResultCard, SmsPreview, SpokenLine, StateName } from '../../domain/outputs';
+import type { FactKey, Lang, Scheme } from '../../domain/types';
+import type { Lexicon } from '../../extraction/lexicon';
+import { RuleBasedExtractor } from '../../extraction/ruleBasedExtractor';
+import type { DemoPathId } from '../../i18n/samples';
+import { DEMO_PATHS } from '../../i18n/samples';
+import type { LogEvent } from '../../ports/logger';
+import type { SpeechInputError, Transcript } from '../../ports/speechInput';
+import type { SpeechOutput } from '../../ports/speechOutput';
+
+// How long a scripted demo answer "listens" before it plays, so the mic states are visible.
+const DEMO_LISTEN_MS = 1200;
+
+export interface TranscriptEntry {
+  id: number;
+  who: 'agent' | 'user';
+  text: string;
+  lang: Lang;
+}
+
+/** The answer she just gave, echoed back large so a wrong value is caught at once. */
+export interface Echo {
+  fact: FactKey;
+  quote: string;
+}
+
+export interface DemoState {
+  path: DemoPathId | null;
+  step: number;
+  micBlocked: boolean;
+}
+
+export interface SessionView {
+  lang: Lang;
+  stateName: StateName;
+  currentFact: FactKey | null;
+  skipped: readonly FactKey[];
+  /** What Bharosa said in the latest turn: shown large as the current prompt. */
+  prompt: SpokenLine[];
+  echo: Echo | null;
+  entries: TranscriptEntry[];
+  rows: FactsTableRow[];
+  cards: ResultCard[];
+  sms: SmsPreview | null;
+  inputHelp: boolean;
+  micBlocked: boolean;
+  listening: boolean;
+  /** Words recognised so far while she speaks, shown live under the mic. */
+  interim: string;
+  speaking: boolean;
+  fallbackUsed: boolean;
+  /** The last turn hit an internal error; the screen says so instead of going silent. */
+  failed: boolean;
+  logs: readonly LogEvent[];
+  demo: DemoState;
+}
+
+export interface Session {
+  view: SessionView;
+  micAvailable: boolean;
+  tapMic: () => void;
+  submitText: (text: string) => void;
+  startCall: () => void;
+  stopCall: () => void;
+  replay: () => void;
+  reopen: (fact: FactKey) => void;
+  chooseDemo: (path: DemoPathId | null) => void;
+  toggleMicBlocked: () => void;
+  /** Resets to the start screen; with autoStart the new call begins at once. */
+  startOver: (lang: Lang, autoStart?: boolean) => void;
+}
+
+function emptyView(lang: Lang, demo: DemoState): SessionView {
+  return {
+    lang,
+    stateName: 'GREETING',
+    currentFact: null,
+    skipped: [],
+    prompt: [],
+    echo: null,
+    entries: [],
+    rows: [],
+    cards: [],
+    sms: null,
+    inputHelp: false,
+    micBlocked: demo.micBlocked,
+    listening: false,
+    interim: '',
+    speaking: false,
+    fallbackUsed: false,
+    failed: false,
+    logs: [],
+    demo: { ...demo, step: 0 },
+  };
+}
+
+function browserSpeechOutput(): SpeechOutput {
+  return 'speechSynthesis' in globalThis ? new WebSpeechOutput() : new TextOnlyOutput();
+}
+
+function confirmedFact(effects: readonly Effect[]): FactKey | null {
+  for (const effect of effects) {
+    if (effect.type === 'LOG' && effect.event.type === 'fact_status' && effect.event.status === 'confirmed') return effect.event.fact;
+  }
+  return null;
+}
+
+function isMicRefusal(error: SpeechInputError): boolean {
+  return error.kind === 'not_allowed' || error.kind === 'unsupported';
+}
+
+/** Composition root for one conversation: wires the ports to the pure reducer and runs its effects. */
+export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, defaultLang: Lang): Session {
+  const ports = useMemo(
+    () => ({
+      mic: new WebSpeechInput(),
+      demoMic: new SimulatedInput(),
+      keyboard: new TypedInput(),
+      voice: browserSpeechOutput(),
+      sms: new SmsPreviewSender(),
+    }),
+    [],
+  );
+  const ctx = useMemo<MachineContext>(() => ({ schemes, lexicon, extractor: new RuleBasedExtractor(lexicon), phrase }), [schemes, lexicon]);
+
+  const noDemo: DemoState = { path: null, step: 0, micBlocked: false };
+  const [view, setView] = useState<SessionView>(() => emptyView(defaultLang, noDemo));
+  const stateRef = useRef<SessionState>(initialState(defaultLang));
+  const loggerRef = useRef(new MemoryLogger());
+  const sessionRef = useRef(0);
+  const speechRef = useRef(0);
+  const nextIdRef = useRef(0);
+
+  const patch = useCallback((session: number, change: (v: SessionView) => SessionView) => {
+    if (session === sessionRef.current) setView(change);
+  }, []);
+
+  const addEntry = useCallback(
+    (session: number, who: TranscriptEntry['who'], text: string, lang: Lang) => {
+      nextIdRef.current += 1;
+      const entry: TranscriptEntry = { id: nextIdRef.current, who, text, lang };
+      patch(session, (v) => ({ ...v, entries: [...v.entries, entry] }));
+    },
+    [patch],
+  );
+
+  /** Applies a turn's effects to the screen at once, in order, and returns the lines still to be spoken. */
+  const apply = useCallback(
+    (effects: readonly Effect[], session: number): SpokenLine[] => {
+      const lines: SpokenLine[] = [];
+      for (const effect of effects) {
+        switch (effect.type) {
+          case 'SPEAK':
+            addEntry(session, 'agent', effect.line.text, effect.line.lang);
+            if (effect.line.fallbackLanguageUsed) patch(session, (v) => ({ ...v, fallbackUsed: true }));
+            lines.push(effect.line);
+            break;
+          case 'SHOW_FACTS':
+            patch(session, (v) => ({ ...v, rows: effect.rows }));
+            break;
+          case 'SHOW_RESULTS':
+            patch(session, (v) => ({ ...v, cards: effect.cards }));
+            break;
+          case 'SHOW_SMS':
+            ports.sms.prepare(effect.preview);
+            patch(session, (v) => ({ ...v, sms: effect.preview }));
+            break;
+          case 'SHOW_INPUT_HELP':
+            patch(session, (v) => ({ ...v, inputHelp: true }));
+            break;
+          case 'LOG':
+            loggerRef.current.log(effect.event);
+            patch(session, (v) => ({ ...v, logs: [...loggerRef.current.events()] }));
+            break;
+          case 'STOP_LISTENING':
+            ports.mic.stop();
+            patch(session, (v) => ({ ...v, listening: false }));
+            break;
+        }
+      }
+      return lines;
+    },
+    [addEntry, patch, ports],
+  );
+
+  /** Speaks one turn's lines in order. A newer turn or session silences what is left (the text stays on screen). */
+  const speak = useCallback(
+    async (lines: readonly SpokenLine[], session: number): Promise<void> => {
+      speechRef.current += 1;
+      const generation = speechRef.current;
+      const current = (): boolean => generation === speechRef.current && session === sessionRef.current;
+      if (lines.length === 0) return;
+      // Recognition stays off while the app talks, so it never hears itself (D15).
+      ports.mic.stop();
+      patch(session, (v) => ({ ...v, speaking: true, listening: false }));
+      for (const line of lines) {
+        if (!current()) return;
+        await ports.voice.speak(line);
+      }
+      if (current()) patch(session, (v) => ({ ...v, speaking: false }));
+    },
+    [patch, ports],
+  );
+
+  const dispatch = useCallback(
+    (event: SessionEvent) => {
+      const session = sessionRef.current;
+      let next: ReturnType<typeof reduce>;
+      try {
+        next = reduce(stateRef.current, event, ctx);
+      } catch (error) {
+        // A bug must never leave a silent, frozen call: say so on screen and keep the call where it was.
+        console.error(error);
+        patch(session, (v) => ({ ...v, failed: true }));
+        return;
+      }
+      stateRef.current = next.state;
+      const confirmed = confirmedFact(next.effects);
+      patch(session, (v) => ({
+        ...v,
+        failed: false,
+        stateName: next.state.state,
+        lang: next.state.lang,
+        currentFact: next.state.currentFact,
+        skipped: next.state.skipped,
+        echo:
+          confirmed !== null && event.type === 'USER_TRANSCRIPT'
+            ? { fact: confirmed, quote: event.transcript.text }
+            : event.type === 'REOPEN_FACT' || next.state.state === 'CLOSED'
+              ? null
+              : v.echo,
+      }));
+      const lines = apply(next.effects, session);
+      if (lines.length > 0) patch(session, (v) => ({ ...v, prompt: lines }));
+      void speak(lines, session);
+    },
+    [apply, ctx, patch, speak],
+  );
+
+  const silence = useCallback(() => {
+    speechRef.current += 1;
+    ports.voice.cancel();
+    setView((v) => ({ ...v, speaking: false }));
+  }, [ports]);
+
+  const onTranscript = useCallback(
+    (transcript: Transcript) => {
+      const session = sessionRef.current;
+      silence();
+      patch(session, (v) => ({ ...v, listening: false, interim: '' }));
+      if (transcript.text.trim() !== '') addEntry(session, 'user', transcript.text, stateRef.current.lang);
+      dispatch({ type: 'USER_TRANSCRIPT', transcript });
+    },
+    [addEntry, dispatch, patch, silence],
+  );
+
+  const onError = useCallback(
+    (error: SpeechInputError) => {
+      setView((v) => ({ ...v, listening: false, interim: '', micBlocked: v.micBlocked || isMicRefusal(error) }));
+      dispatch({ type: 'USER_ERROR', error });
+    },
+    [dispatch],
+  );
+
+  const startOver = useCallback(
+    (lang: Lang, autoStart = false) => {
+      sessionRef.current += 1;
+      silence();
+      ports.mic.stop();
+      loggerRef.current = new MemoryLogger();
+      stateRef.current = initialState(lang);
+      setView((v) => emptyView(lang, v.demo));
+      if (autoStart) dispatch({ type: 'SESSION_START' });
+    },
+    [dispatch, ports, silence],
+  );
+
+  const handlersRef = useRef({ onTranscript, onError });
+  handlersRef.current = { onTranscript, onError };
+
+  const wired = useRef(false);
+  useEffect(() => {
+    // Ports keep their listeners for the page's life (registered once, even under StrictMode);
+    // the ref always points at the latest handlers.
+    if (wired.current) return;
+    wired.current = true;
+    for (const input of [ports.mic, ports.demoMic, ports.keyboard]) {
+      input.onTranscript((t) => {
+        handlersRef.current.onTranscript(t);
+      });
+    }
+    for (const input of [ports.mic, ports.demoMic]) {
+      input.onError((e) => {
+        handlersRef.current.onError(e);
+      });
+    }
+    ports.mic.onInterim((text) => {
+      setView((v) => (v.listening ? { ...v, interim: text } : v));
+    });
+  }, [ports]);
+
+  // Started by a click, not on load: browsers only allow speech after a user gesture.
+  const startCall = useCallback(() => {
+    dispatch({ type: 'SESSION_START' });
+  }, [dispatch]);
+
+  const replay = useCallback(() => {
+    void speak(view.prompt, sessionRef.current);
+  }, [speak, view.prompt]);
+
+  const playDemoStep = useCallback(() => {
+    const path = DEMO_PATHS.find((p) => p.id === view.demo.path);
+    const step = path?.steps[view.lang === 'te' ? 'te' : 'en'][view.demo.step];
+    if (step === undefined) return;
+    const session = sessionRef.current;
+    setView((v) => ({ ...v, listening: true, demo: { ...v.demo, step: v.demo.step + 1 } }));
+    ports.demoMic.start(stateRef.current.lang);
+    // Reveal the scripted words one by one, as a live recogniser would, then deliver the final transcript.
+    const words = step.text.split(/\s+/);
+    words.forEach((_, i) => {
+      window.setTimeout(() => {
+        if (session === sessionRef.current) setView((v) => ({ ...v, interim: words.slice(0, i + 1).join(' ') }));
+      }, (DEMO_LISTEN_MS * i) / words.length);
+    });
+    window.setTimeout(() => {
+      if (session !== sessionRef.current) return;
+      ports.demoMic.say(step.text, step.confidence ?? 0.9, 'speech');
+      ports.demoMic.stop();
+    }, DEMO_LISTEN_MS + 250);
+  }, [ports, view.demo.path, view.demo.step, view.lang]);
+
+  const tapMic = useCallback(() => {
+    if (view.listening) {
+      ports.mic.stop();
+      setView((v) => ({ ...v, listening: false, interim: '' }));
+      return;
+    }
+    if (view.speaking || stateRef.current.state === 'CLOSED') return;
+    if (view.demo.micBlocked) {
+      ports.demoMic.fail('not_allowed');
+      return;
+    }
+    if (view.demo.path !== null) {
+      playDemoStep();
+      return;
+    }
+    setView((v) => ({ ...v, listening: true }));
+    ports.mic.start(stateRef.current.lang);
+  }, [playDemoStep, ports, view.demo.micBlocked, view.demo.path, view.listening, view.speaking]);
+
+  const submitText = useCallback(
+    (text: string) => {
+      if (stateRef.current.state === 'CLOSED') return;
+      ports.keyboard.start(stateRef.current.lang);
+      ports.keyboard.submit(text);
+    },
+    [ports],
+  );
+
+  // Stop goes through the conversation like a spoken stop word, so it is logged and acknowledged the same way.
+  const stopCall = useCallback(() => {
+    submitText(phrase('ui_stop', stateRef.current.lang).text);
+  }, [submitText]);
+
+  const reopen = useCallback(
+    (fact: FactKey) => {
+      silence();
+      dispatch({ type: 'REOPEN_FACT', fact });
+    },
+    [dispatch, silence],
+  );
+
+  const chooseDemo = useCallback((path: DemoPathId | null) => {
+    setView((v) => ({ ...v, demo: { ...v.demo, path, step: 0 } }));
+  }, []);
+
+  const toggleMicBlocked = useCallback(() => {
+    setView((v) => {
+      const micBlocked = !v.demo.micBlocked;
+      return { ...v, micBlocked, demo: { ...v.demo, micBlocked } };
+    });
+  }, []);
+
+  return {
+    view,
+    micAvailable: ports.mic.isAvailable() || view.demo.path !== null,
+    tapMic,
+    submitText,
+    startCall,
+    stopCall,
+    replay,
+    reopen,
+    chooseDemo,
+    toggleMicBlocked,
+    startOver,
+  };
+}

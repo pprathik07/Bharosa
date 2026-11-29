@@ -1,0 +1,189 @@
+/*
+ * @name styles/tokens.css
+ * @functionality Design tokens (light + dark), base element styles and the bilingual label.
+ * @layer app (UI styles; tokens live in tokens.css)
+ */
+
+/* Design tokens (Bharosa design sheet). Light is the daylight-phone default; dark mirrors every pair. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #faf7f2;
+  --surface: #ffffff;
+  --surface-2: #f7f2ea;
+  --text: #1f2937;
+  --muted-text: #4b5563;
+  --line: #e8e1d5;
+  --line-strong: #cfc6b6;
+  --primary: #3730a3;
+  --primary-fill: #3730a3;
+  --primary-hover: #312e81;
+  --on-primary: #ffffff;
+  --primary-soft: #eef2ff;
+  --accent: #f59e0b;
+  --on-accent: #1f2937;
+  --accent-soft: #fef3c7;
+  --listening-pulse: #f59e0b;
+  --qualifies: #1b7f4b;
+  --qualifies-bg: #e6f4ec;
+  --may-qualify: #92400e;
+  --may-qualify-bg: #fef3c7;
+  --not-qualify: #b3261e;
+  --not-qualify-bg: #fdecea;
+  --heard: #4338ca;
+  --heard-bg: #eef2ff;
+  --confirmed: #0f766e;
+  --confirmed-bg: #e0f2f1;
+  --missing: #6b7280;
+  --info: #3730a3;
+  --info-bg: #eef2ff;
+  --banner-bg: #1f2937;
+  --banner-text: #ffffff;
+  --focus: #3730a3;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-2: #1e222b;
+  --text: #e8eaed;
+  --muted-text: #a6adba;
+  --line: #2a2f3a;
+  --line-strong: #3b4250;
+  --primary: #a5b4fc;
+  --primary-fill: #4f46e5;
+  --primary-hover: #6366f1;
+  --on-primary: #ffffff;
+  --primary-soft: #1e1b4b;
+  --accent: #f59e0b;
+  --on-accent: #1f2937;
+  --accent-soft: #3a2a07;
+  --listening-pulse: #fbbf24;
+  --qualifies: #6ee7a8;
+  --qualifies-bg: #12301f;
+  --may-qualify: #fbbf24;
+  --may-qualify-bg: #33260b;
+  --not-qualify: #fca5a5;
+  --not-qualify-bg: #3b1717;
+  --heard: #a5b4fc;
+  --heard-bg: #1e1b4b;
+  --confirmed: #5eead4;
+  --confirmed-bg: #0f2f2c;
+  --missing: #9ca3af;
+  --info: #c7d2fe;
+  --info-bg: #1e1b4b;
+  --banner-bg: #000000;
+  --banner-text: #f3f4f6;
+  --focus: #a5b4fc;
+}
+
+:root {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --tap: 48px;
+  --mic: 76px;
+  font-family: 'Noto Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', Gautami, Mangal, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+a {
+  color: var(--primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.hint {
+  color: var(--muted-text);
+  font-size: 15px;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.label-caps {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- bilingual label ---------- */
+
+.bi {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.45em;
+}
+
+.bi-stack {
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 0;
+  line-height: 1.25;
+}
+
+.bi-gloss {
+  font-size: 0.82em;
+  font-weight: 400;
+  color: var(--muted-text);
+}

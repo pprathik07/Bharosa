@@ -1,0 +1,223 @@
+/*
+ * @name styles/pages.css
+ * @functionality Footer panels, the /tests page, debug/error screens and the phone-width layout.
+ * @layer app (UI styles; tokens live in tokens.css)
+ */
+
+/* ---------- footer ---------- */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+
+.footer a {
+  font-weight: 700;
+}
+
+.footer-panel summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.footer-panel ul {
+  margin: var(--sp-2) 0 0;
+  color: var(--muted-text);
+  font-size: 16px;
+}
+
+/* ---------- /tests ---------- */
+
+.tests-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+.tests-title {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.tests-actions {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.tests-actions .button-outline {
+  text-decoration: none;
+}
+
+.tests-summary {
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.tests-summary.is-pass {
+  color: var(--qualifies);
+  border-color: var(--qualifies);
+}
+
+.tests-summary.is-fail {
+  color: var(--not-qualify);
+  border-color: var(--not-qualify);
+}
+
+.tests-table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.tests-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tests-table th {
+  text-align: left;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-text);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tests-table td {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.tests-num {
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.tests-id {
+  color: var(--muted-text);
+}
+
+.tests-details ul {
+  margin: var(--sp-2) 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.tests-details li {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--sp-2);
+}
+
+.check-fail {
+  color: var(--not-qualify);
+}
+
+.tests-io {
+  color: var(--muted-text);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- debug + error ---------- */
+
+.debug ol {
+  margin: 0;
+  padding-left: 22px;
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.data-error {
+  max-width: 760px;
+  margin: 48px auto;
+  padding: var(--sp-5);
+}
+
+.data-error h1 {
+  color: var(--not-qualify);
+  font-size: 22px;
+  margin-bottom: var(--sp-3);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.85em;
+}
+
+/* ---------- narrower screens ---------- */
+
+@media (max-width: 1180px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .col-call {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    padding: var(--sp-2) var(--sp-4);
+  }
+  .wordmark-en,
+  .pill-mode {
+    display: none;
+  }
+  .app {
+    padding: var(--sp-3) var(--sp-4) var(--sp-6);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .col-call {
+    grid-row: auto;
+  }
+  .card {
+    padding: var(--sp-4);
+  }
+  .stepper {
+    gap: var(--sp-3);
+  }
+  .demo-paths {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--sp-1);
+  }
+  .demo-chip {
+    flex: none;
+  }
+  /* The dock stays under the thumb while the transcript scrolls. */
+  .dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.08);
+  }
+  .transcript {
+    max-height: 40vh;
+  }
+  .echo-value {
+    font-size: 48px;
+  }
+  .echo-value-long {
+    font-size: 26px;
+  }
+  .button-xl {
+    align-self: stretch;
+  }
+}

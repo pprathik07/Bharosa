@@ -1,0 +1,195 @@
+/*
+ * @name styles/call.css
+ * @functionality Call card: start screen, transcript bubbles, try-saying sentences and answer chips.
+ * @layer app (UI styles; tokens live in tokens.css)
+ */
+
+/* ---------- call card ---------- */
+
+.detected {
+  font-size: 15px;
+  color: var(--muted-text);
+}
+
+.detected strong {
+  color: var(--text);
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: var(--sp-3) 0;
+}
+
+.start-title {
+  font-size: 24px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.promises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+  font-size: 15px;
+  color: var(--muted-text);
+}
+
+.promises li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: var(--sp-3);
+}
+
+.promises svg {
+  color: var(--primary);
+  margin-top: 3px;
+}
+
+.button-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+
+.button-xl {
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-6);
+  font-size: 20px;
+  align-self: flex-start;
+}
+
+.button-accent .bi-gloss {
+  color: var(--on-accent);
+  opacity: 0.8;
+}
+
+.button-accent:hover {
+  filter: brightness(1.05);
+}
+
+.transcript {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--sp-1) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-width: 88%;
+}
+
+.turn-who {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted-text);
+}
+
+.turn-who .bi-gloss {
+  font-size: 13px;
+}
+
+.bubble {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: 18px;
+}
+
+.turn-agent .bubble {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-top-left-radius: 4px;
+}
+
+.turn-user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.turn-user .bubble {
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  border-top-right-radius: 4px;
+}
+
+.suggestions {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.suggestions-title {
+  font-size: 15px;
+  color: var(--muted-text);
+}
+
+.sample-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.sample {
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-3);
+  border: 1.5px solid var(--primary-fill);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  text-align: left;
+  font-size: 17px;
+}
+
+.sample-tag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.chip {
+  min-height: var(--tap);
+  padding: 6px var(--sp-4);
+  border: 1.5px solid var(--primary-fill);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 700;
+  text-align: left;
+}
+
+.chip:hover,
+.sample:hover {
+  background: var(--primary-soft);
+}

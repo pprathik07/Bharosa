@@ -1,0 +1,397 @@
+/*
+ * @name styles/results.css
+ * @functionality Your facts cards with status chips, and scheme verdict cards with the rule trace and SMS.
+ * @layer app (UI styles; tokens live in tokens.css)
+ */
+
+/* ---------- facts ---------- */
+
+.facts {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.fact {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.fact-row,
+.fact-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.fact-button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  border-radius: var(--r-md);
+}
+
+.fact-button:hover {
+  background: var(--surface-2);
+}
+
+.fact.is-asking {
+  border-color: var(--accent);
+  border-left: 6px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.fact.is-confirmed {
+  border-color: var(--confirmed);
+}
+
+.fact-name {
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.fact-name .bi-gloss {
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.fact-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1);
+  text-align: right;
+}
+
+.fact-value {
+  font-weight: 800;
+}
+
+.value-heard {
+  color: var(--heard);
+}
+
+.value-confirmed {
+  color: var(--confirmed);
+}
+
+.value-missing {
+  color: var(--missing);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status .bi {
+  flex-wrap: nowrap;
+}
+
+.status .bi-gloss {
+  font-size: 13px;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.status-missing {
+  border: 1.5px solid var(--missing);
+  color: var(--missing);
+}
+
+.status-heard {
+  background: var(--heard-bg);
+  color: var(--heard);
+}
+
+.status-confirmed {
+  background: var(--confirmed-bg);
+  color: var(--confirmed);
+}
+
+/* ---------- schemes ---------- */
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tally-item {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.tone-yes {
+  background: var(--qualifies-bg);
+  color: var(--qualifies);
+}
+
+.tone-maybe {
+  background: var(--may-qualify-bg);
+  color: var(--may-qualify);
+}
+
+.tone-no {
+  background: var(--not-qualify-bg);
+  color: var(--not-qualify);
+}
+
+.rules-note {
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: 15px;
+  color: var(--muted-text);
+  margin-bottom: var(--sp-3);
+}
+
+.rules-note svg {
+  flex: none;
+  color: var(--text);
+  margin-top: 3px;
+}
+
+.empty {
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+  color: var(--muted-text);
+}
+
+.empty .bi-stack {
+  align-items: center;
+}
+
+.empty .bi-main {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.empty-schemes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.verdicts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.verdict {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.badge .bi-gloss {
+  font-size: 16px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.badge-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex: none;
+}
+
+.badge-yes {
+  background: var(--qualifies-bg);
+  color: var(--qualifies);
+}
+.badge-yes .badge-icon {
+  background: #1b7f4b;
+}
+
+.badge-maybe {
+  background: var(--may-qualify-bg);
+  color: var(--may-qualify);
+}
+.badge-maybe .badge-icon {
+  background: #92400e;
+}
+
+.badge-no {
+  background: var(--not-qualify-bg);
+  color: var(--not-qualify);
+}
+.badge-no .badge-icon {
+  background: #b3261e;
+}
+
+.verdict-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.verdict-title h3 {
+  font-size: 20px;
+}
+
+.how summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--muted-text);
+}
+
+.traces {
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.trace {
+  display: grid;
+  grid-template-columns: 22px auto minmax(0, 1fr);
+  gap: var(--sp-2);
+  align-items: start;
+  font-size: 16px;
+}
+
+.trace-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.trace-pass .trace-mark {
+  background: var(--qualifies-bg);
+  color: var(--qualifies);
+}
+
+.trace-fail .trace-mark {
+  background: var(--not-qualify-bg);
+  color: var(--not-qualify);
+}
+
+.trace-unknown .trace-mark {
+  background: var(--may-qualify-bg);
+  color: var(--may-qualify);
+}
+
+.rule-id {
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.trace-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.trace-value {
+  font-size: 14px;
+  color: var(--muted-text);
+}
+
+.verdict-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--sp-3);
+  margin: 0;
+  font-size: 15px;
+}
+
+.verdict-facts dt {
+  font-weight: 700;
+}
+
+.verdict-facts dd {
+  margin: 0;
+}
+
+.source {
+  font-size: 13px;
+  color: var(--muted-text);
+  overflow-wrap: anywhere;
+}
+
+.sms-block {
+  margin-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.sms-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 700;
+}
+
+.phone {
+  max-width: 340px;
+  border: 8px solid var(--surface-2);
+  border-radius: 24px;
+  padding: var(--sp-3);
+  background: var(--bg);
+}
+
+.sms {
+  margin: 0;
+  padding: var(--sp-3);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 15px;
+}
