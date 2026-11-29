@@ -1,0 +1,153 @@
+[
+  {
+    "text": "మా ఆయన చనిపోయి ఏడాది అయింది, ఇద్దరు పిల్లలు, ఇళ్లలో పని చేస్తాను",
+    "lang": "te",
+    "expectedFacts": {
+      "maritalStatus": "widowed",
+      "children": {
+        "count": 2,
+        "ages": []
+      },
+      "occupation": "domestic_work"
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "My husband passed away last year, I have two children, I work in people's homes",
+    "lang": "en",
+    "expectedFacts": {
+      "maritalStatus": "widowed",
+      "children": {
+        "count": 2,
+        "ages": []
+      },
+      "occupation": "domestic_work"
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "I am 45 years old, my income is eight thousand rupees and I need a pension",
+    "lang": "en",
+    "expectedFacts": {
+      "age": 45,
+      "monthlyIncome": 8000
+    },
+    "schemeKeywordFound": true
+  },
+  {
+    "text": "నా వయసు 35, నెల ఆదాయం ఆరు వేలు, రేషన్ కార్డు ఉంది",
+    "lang": "te",
+    "expectedFacts": {
+      "age": 35,
+      "monthlyIncome": 6000,
+      "rationCard": true
+    },
+    "schemeKeywordFound": true
+  },
+  {
+    "text": "मेरे पति की मृत्यु हो गई, तीन बच्चे हैं, आठ हजार कमाती हूँ",
+    "lang": "hi",
+    "expectedFacts": {
+      "maritalStatus": "widowed",
+      "children": {
+        "count": 3,
+        "ages": []
+      },
+      "monthlyIncome": 8000
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "నేను widow, 2 children, income 5000",
+    "lang": "te",
+    "expectedFacts": {
+      "maritalStatus": "widowed",
+      "children": {
+        "count": 2,
+        "ages": []
+      },
+      "monthlyIncome": 5000
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "I am married with one child and we have no ration card",
+    "lang": "en",
+    "expectedFacts": {
+      "maritalStatus": "married",
+      "children": {
+        "count": 1,
+        "ages": []
+      },
+      "rationCard": false
+    },
+    "schemeKeywordFound": true
+  },
+  {
+    "text": "what is the weather today",
+    "lang": "en",
+    "expectedFacts": {},
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "Is there a scholarship for my daughter?",
+    "lang": "en",
+    "expectedFacts": {},
+    "schemeKeywordFound": true
+  },
+  {
+    "text": "నాకు పెళ్లి కాలేదు, రెండు ఎకరాల భూమి ఉంది",
+    "lang": "te",
+    "expectedFacts": {
+      "maritalStatus": "single",
+      "landAcres": 2
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "mere pati nahi rahe, do bachche hain, aath hazaar kamati hoon",
+    "lang": "hi",
+    "expectedFacts": {
+      "maritalStatus": "widowed",
+      "children": {
+        "count": 2,
+        "ages": []
+      },
+      "monthlyIncome": 8000
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "maa aayana chanipoyaru, iddaru pillalu, illalo pani chestanu",
+    "lang": "te",
+    "expectedFacts": {
+      "maritalStatus": "widowed",
+      "children": {
+        "count": 2,
+        "ages": []
+      },
+      "occupation": "domestic_work"
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "My husband passed away, I have two, sorry, three children",
+    "lang": "en",
+    "expectedFacts": {
+      "maritalStatus": "widowed",
+      "children": {
+        "count": 3,
+        "ages": []
+      }
+    },
+    "schemeKeywordFound": false
+  },
+  {
+    "text": "umm my income is uh six thousand rupees",
+    "lang": "en",
+    "expectedFacts": {
+      "monthlyIncome": 6000
+    },
+    "schemeKeywordFound": false
+  }
+]

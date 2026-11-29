@@ -1,0 +1,276 @@
+{
+  "lang": "en",
+  "dontKnow": [
+    "i don't know",
+    "don't know",
+    "dont know",
+    "do not know",
+    "i do not know",
+    "not sure",
+    "no idea",
+    "skip"
+  ],
+  "yes": [
+    "yes",
+    "yeah",
+    "yep",
+    "yes please",
+    "sure"
+  ],
+  "no": [
+    "no",
+    "nope",
+    "no thanks",
+    "no thank you"
+  ],
+  "ack": [
+    "ok",
+    "okay",
+    "alright",
+    "correct",
+    "right"
+  ],
+  "optOut": [
+    "stop"
+  ],
+  "negation": [
+    "don't",
+    "dont",
+    "do not",
+    "never",
+    "not"
+  ],
+  "repeat": [
+    "repeat",
+    "say again",
+    "say that again",
+    "again please"
+  ],
+  "none": [
+    "none",
+    "no children",
+    "no child",
+    "no kids",
+    "nobody"
+  ],
+  "noLand": [
+    "no land",
+    "none",
+    "i have no land",
+    "don't have land"
+  ],
+  "children": [
+    "children",
+    "child",
+    "kids",
+    "kid",
+    "sons",
+    "son",
+    "daughters",
+    "daughter"
+  ],
+  "schemeKeywords": [
+    "pension",
+    "scholarship",
+    "ration",
+    "scheme",
+    "schemes",
+    "welfare",
+    "benefit",
+    "benefits"
+  ],
+  "income": [
+    "income",
+    "earn",
+    "earns",
+    "earning",
+    "earnings",
+    "salary",
+    "wage",
+    "wages",
+    "get paid"
+  ],
+  "currency": [
+    "rupees",
+    "rupee",
+    "rs",
+    "inr"
+  ],
+  "ageBefore": [
+    "years old",
+    "year old",
+    "yrs old",
+    "years of age"
+  ],
+  "ageAfter": [
+    "age",
+    "my age is"
+  ],
+  "landUnits": [
+    "acres",
+    "acre"
+  ],
+  "maritalStatus": {
+    "widowed": [
+      "widow",
+      "widowed",
+      "widower",
+      "husband passed away",
+      "husband died",
+      "husband is no more",
+      "wife passed away",
+      "wife died"
+    ],
+    "married": [
+      "married"
+    ],
+    "single": [
+      "single",
+      "unmarried",
+      "not married",
+      "never married"
+    ]
+  },
+  "rationCard": {
+    "has": [
+      "i have a ration card",
+      "have a ration card",
+      "have ration card",
+      "i have one",
+      "i have it",
+      "got a ration card",
+      "have a card"
+    ],
+    "hasNot": [
+      "don't have",
+      "dont have",
+      "do not have",
+      "no ration card",
+      "haven't got",
+      "no card",
+      "not have"
+    ]
+  },
+  "occupation": {
+    "domestic_work": [
+      "work in people's homes",
+      "housework",
+      "domestic work",
+      "maid",
+      "house help"
+    ],
+    "farming": [
+      "farmer",
+      "farming",
+      "agriculture",
+      "farm work"
+    ],
+    "daily_wage": [
+      "daily wage",
+      "daily wages",
+      "labour",
+      "labor",
+      "coolie"
+    ],
+    "tailoring": [
+      "tailor",
+      "tailoring"
+    ]
+  },
+  "numbers": {
+    "units": {
+      "zero": 0,
+      "one": 1,
+      "two": 2,
+      "three": 3,
+      "four": 4,
+      "five": 5,
+      "six": 6,
+      "seven": 7,
+      "eight": 8,
+      "nine": 9,
+      "ten": 10,
+      "eleven": 11,
+      "twelve": 12,
+      "thirteen": 13,
+      "fourteen": 14,
+      "fifteen": 15,
+      "sixteen": 16,
+      "seventeen": 17,
+      "eighteen": 18,
+      "nineteen": 19,
+      "twenty": 20,
+      "thirty": 30,
+      "forty": 40,
+      "fifty": 50,
+      "sixty": 60,
+      "seventy": 70,
+      "eighty": 80,
+      "ninety": 90
+    },
+    "multipliers": {
+      "hundred": 100,
+      "thousand": 1000,
+      "k": 1000,
+      "lakh": 100000,
+      "lakhs": 100000,
+      "lac": 100000
+    }
+  },
+  "fillers": [
+    "um",
+    "umm",
+    "uh",
+    "uhh",
+    "uhm",
+    "hmm",
+    "er",
+    "erm",
+    "ah"
+  ],
+  "corrections": [
+    "actually",
+    "no wait",
+    "wait",
+    "sorry",
+    "i mean",
+    "change that to",
+    "make that",
+    "correction",
+    "no no",
+    "rather"
+  ],
+  "revise": [
+    "change",
+    "actually",
+    "correction",
+    "update",
+    "wrong",
+    "not right"
+  ],
+  "factNames": {
+    "age": [
+      "age",
+      "my age"
+    ],
+    "maritalStatus": [
+      "marital status"
+    ],
+    "children": [
+      "children",
+      "kids",
+      "number of children"
+    ],
+    "landAcres": [
+      "land"
+    ],
+    "monthlyIncome": [
+      "income",
+      "salary",
+      "monthly income"
+    ],
+    "rationCard": [
+      "ration card"
+    ]
+  }
+}

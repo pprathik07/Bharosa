@@ -1,0 +1,319 @@
+{
+  "$comment": "DRAFT (D14): every Telugu entry needs review by a Telugu speaker before the demo. Romanized entries (Hinglish/Tenglish) are DRAFT too.",
+  "lang": "te",
+  "dontKnow": [
+    "తెలియదు",
+    "నాకు తెలియదు",
+    "తెలీదు",
+    "teliyadu",
+    "naaku teliyadu",
+    "teleedu"
+  ],
+  "yes": [
+    "అవును",
+    "ఔను",
+    "అవునండి",
+    "avunu",
+    "avnu"
+  ],
+  "no": [
+    "లేదు",
+    "కాదు",
+    "లేదండి",
+    "ledu",
+    "kaadu"
+  ],
+  "ack": [
+    "సరే",
+    "సరేనండి",
+    "ఓకే",
+    "sare",
+    "sari"
+  ],
+  "optOut": [
+    "వద్దు",
+    "ఆపండి",
+    "ఆపు",
+    "vaddu",
+    "aapandi",
+    "apandi"
+  ],
+  "negation": [],
+  "repeat": [
+    "మళ్ళీ చెప్పండి",
+    "మళ్లీ చెప్పండి"
+  ],
+  "none": [
+    "పిల్లలు లేరు",
+    "ఎవరూ లేరు",
+    "pillalu leru",
+    "evaru leru"
+  ],
+  "noLand": [
+    "భూమి లేదు",
+    "ఏమీ లేదు",
+    "bhoomi ledu",
+    "bhumi ledu"
+  ],
+  "children": [
+    "పిల్లలు",
+    "పిల్లలున్నారు",
+    "బిడ్డలు",
+    "బిడ్డ",
+    "కొడుకు",
+    "కూతురు",
+    "pillalu",
+    "pilla",
+    "koduku",
+    "koothuru",
+    "kuthuru",
+    "biddalu"
+  ],
+  "schemeKeywords": [
+    "పింఛన్",
+    "పెన్షన్",
+    "స్కాలర్షిప్",
+    "ఉపకార వేతనం",
+    "రేషన్",
+    "పథకం",
+    "పథకాలు",
+    "pension",
+    "pathakam"
+  ],
+  "income": [
+    "ఆదాయం",
+    "జీతం",
+    "సంపాదన",
+    "సంపాదిస్తాను",
+    "aadaayam",
+    "aadayam",
+    "jeetam",
+    "jitham",
+    "sampadana"
+  ],
+  "currency": [
+    "రూపాయలు",
+    "రూపాయిలు",
+    "rupayalu",
+    "roopayalu"
+  ],
+  "ageBefore": [
+    "ఏళ్ళు",
+    "ఏళ్లు",
+    "ఏళ్ల",
+    "సంవత్సరాలు",
+    "yellu",
+    "ellu",
+    "samvatsaralu",
+    "sanvatsaralu"
+  ],
+  "ageAfter": [
+    "వయసు",
+    "వయస్సు",
+    "vayasu",
+    "vayassu"
+  ],
+  "landUnits": [
+    "ఎకరాలు",
+    "ఎకరాల",
+    "ఎకరం",
+    "ఎకరా",
+    "ekaralu",
+    "ekaram",
+    "ekaraalu"
+  ],
+  "maritalStatus": {
+    "widowed": [
+      "వితంతువు",
+      "వితంతువుని",
+      "చనిపోయారు",
+      "చనిపోయాడు",
+      "చనిపోయి",
+      "భర్త లేరు",
+      "ఆయన లేరు",
+      "vitantuvu",
+      "vidhava",
+      "chanipoyaru",
+      "chanipoyadu",
+      "chanipoyi",
+      "aayana leru"
+    ],
+    "married": [
+      "వివాహిత",
+      "వివాహితని",
+      "పెళ్లైంది",
+      "పెళ్ళైంది",
+      "పెళ్లి అయింది",
+      "pelli ayindi",
+      "pellaindi",
+      "vivahita"
+    ],
+    "single": [
+      "అవివాహిత",
+      "అవివాహితని",
+      "పెళ్లి కాలేదు",
+      "పెళ్ళి కాలేదు",
+      "ఒంటరి",
+      "pelli kaledu",
+      "avivahita",
+      "వివాహిత కాదు",
+      "vivahita kaadu"
+    ]
+  },
+  "rationCard": {
+    "has": [
+      "రేషన్ కార్డు ఉంది",
+      "కార్డు ఉంది",
+      "నా దగ్గర ఉంది",
+      "ration card undi",
+      "card undi",
+      "naa daggara undi",
+      "naa daggara ration card undi"
+    ],
+    "hasNot": [
+      "రేషన్ కార్డు లేదు",
+      "కార్డు లేదు",
+      "నా దగ్గర లేదు",
+      "ration card ledu",
+      "card ledu",
+      "naa daggara ledu"
+    ]
+  },
+  "occupation": {
+    "domestic_work": [
+      "ఇళ్లలో పని",
+      "ఇళ్ళలో పని",
+      "ఇంటి పని",
+      "illalo pani",
+      "intlo pani"
+    ],
+    "farming": [
+      "వ్యవసాయం",
+      "రైతు",
+      "పొలం పని",
+      "vyavasayam",
+      "raithu"
+    ],
+    "daily_wage": [
+      "కూలీ",
+      "కూలి పని",
+      "kooli"
+    ]
+  },
+  "numbers": {
+    "units": {
+      "సున్నా": 0,
+      "ఒకటి": 1,
+      "ఒక": 1,
+      "ఒకరు": 1,
+      "ఒక్కరు": 1,
+      "రెండు": 2,
+      "ఇద్దరు": 2,
+      "మూడు": 3,
+      "ముగ్గురు": 3,
+      "నాలుగు": 4,
+      "నలుగురు": 4,
+      "ఐదు": 5,
+      "ఐదుగురు": 5,
+      "ఆరు": 6,
+      "ఏడు": 7,
+      "ఎనిమిది": 8,
+      "తొమ్మిది": 9,
+      "పది": 10,
+      "ఇరవై": 20,
+      "ముప్పై": 30,
+      "నలభై": 40,
+      "యాభై": 50,
+      "అరవై": 60,
+      "డెబ్బై": 70,
+      "ఎనభై": 80,
+      "తొంభై": 90,
+      "okati": 1,
+      "oka": 1,
+      "rendu": 2,
+      "iddaru": 2,
+      "moodu": 3,
+      "mudu": 3,
+      "mugguru": 3,
+      "naalugu": 4,
+      "nalugu": 4,
+      "naluguru": 4,
+      "aidu": 5,
+      "aaru": 6,
+      "edu": 7,
+      "yedu": 7,
+      "enimidi": 8,
+      "tommidi": 9,
+      "padi": 10,
+      "iravai": 20,
+      "muppai": 30,
+      "nalabhai": 40,
+      "yabhai": 50,
+      "aravai": 60
+    },
+    "multipliers": {
+      "వంద": 100,
+      "వందలు": 100,
+      "వెయ్యి": 1000,
+      "వేలు": 1000,
+      "వేల": 1000,
+      "లక్ష": 100000,
+      "లక్షలు": 100000,
+      "vanda": 100,
+      "veyyi": 1000,
+      "velu": 1000,
+      "vela": 1000,
+      "laksha": 100000,
+      "lakshalu": 100000
+    }
+  },
+  "fillers": [
+    "ఆఁ",
+    "అదీ"
+  ],
+  "corrections": [
+    "కాదు కాదు",
+    "కాదు",
+    "అంటే",
+    "సారీ",
+    "kaadu kaadu",
+    "kaadu",
+    "ante"
+  ],
+  "revise": [
+    "మార్చండి",
+    "మార్చు",
+    "తప్పు",
+    "marchandi",
+    "marchu",
+    "tappu"
+  ],
+  "factNames": {
+    "age": [
+      "వయసు",
+      "వయస్సు",
+      "vayasu"
+    ],
+    "maritalStatus": [
+      "వివాహ స్థితి"
+    ],
+    "children": [
+      "పిల్లలు",
+      "pillalu"
+    ],
+    "landAcres": [
+      "భూమి",
+      "bhoomi"
+    ],
+    "monthlyIncome": [
+      "ఆదాయం",
+      "నెల ఆదాయం",
+      "జీతం",
+      "aadaayam",
+      "jeetam"
+    ],
+    "rationCard": [
+      "రేషన్ కార్డు"
+    ]
+  }
+}
