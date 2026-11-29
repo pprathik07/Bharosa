@@ -1,0 +1,49 @@
+{
+  "$comment": "Single source for the dependency rule in docs/architecture.md. Read by eslint.config.js and tests/architecture.test.ts.",
+  "layers": {
+    "domain": { "mayImport": [], "packages": ["zod"], "noDom": true, "deterministic": true },
+    "extraction": { "mayImport": ["domain"], "packages": ["zod"], "noDom": true, "deterministic": true },
+    "conversation": {
+      "mayImport": ["domain", "extraction", "ports", "i18n"],
+      "packages": ["zod"],
+      "noDom": true,
+      "deterministic": true
+    },
+    "ports": { "mayImport": ["domain"], "packages": [], "noDom": true, "deterministic": false },
+    "adapters": { "mayImport": ["ports", "domain"], "packages": [], "noDom": false, "deterministic": false },
+    "i18n": { "mayImport": ["domain"], "packages": [], "noDom": true, "deterministic": false },
+    "testcases": {
+      "mayImport": ["domain", "extraction", "conversation", "ports", "adapters", "i18n"],
+      "packages": ["zod"],
+      "noDom": true,
+      "deterministic": false
+    },
+    "testpage": {
+      "mayImport": ["domain", "extraction", "conversation", "ports", "adapters", "i18n", "testcases"],
+      "packages": ["*"],
+      "noDom": false,
+      "deterministic": false
+    },
+    "app": {
+      "mayImport": ["domain", "extraction", "conversation", "ports", "adapters", "i18n", "testcases", "testpage"],
+      "packages": ["*"],
+      "noDom": false,
+      "deterministic": false
+    }
+  },
+  "dataImporters": ["app", "testpage", "testcases"],
+  "domGlobals": [
+    "window",
+    "document",
+    "navigator",
+    "fetch",
+    "XMLHttpRequest",
+    "localStorage",
+    "sessionStorage",
+    "indexedDB",
+    "speechSynthesis",
+    "SpeechRecognition",
+    "webkitSpeechRecognition"
+  ],
+  "nondeterministicGlobals": ["Date", "Math.random", "performance", "crypto"]
+}
