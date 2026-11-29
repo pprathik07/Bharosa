@@ -1,0 +1,163 @@
+# System design
+
+## 1. What runs where
+
+The app runs **in the browser** and works with **no backend and no keys**. An optional tiny Node
+server (`server/`) exists only to hold keys for optional upgrades (model extractor now, premium
+voice later).
+
+```
+ user ── mic / keyboard ──► SpeechInput / TypedInput adapter
+                                   │  Transcript
+                                   ▼
+                          useSession hook (src/app/hooks)
+                                   │  SessionEvent
+                                   ▼
+                 reduce(state, event, ctx)   (pure, src/conversation)
+                                   │  { state, effects[] }
+                                   ▼
+                          effect executor (in the hook)
+        ┌──────────────┬───────────┴───────────┬──────────────┐
+        ▼              ▼                       ▼              ▼
+   SpeechOutput    React state             Logger         SmsSender
+   (TTS / text)    (facts, cards, sms)    (no PII)        (preview only)
+```
+
+Static files only: `npm run build` produces a folder that any static host can serve (this is
+also what the optional live link is).
+
+## 2. One turn, end to end
+
+1. User taps the mic and speaks, or types and presses Enter, or taps a sample sentence.
+2. The adapter emits a `Transcript { text, confidence, lang, channel }`.
+3. The hook dispatches `{ type: 'USER_TRANSCRIPT', transcript }`.
+4. `reduce` runs the global guards, then the state handler, returning `state` and `effects`.
+5. The hook stores the new state, then executes effects **in order**:
+   - `SPEAK` → `SpeechOutput.speak(line)` (awaited, one at a time). The line text is also
+     appended to the on-screen transcript before speaking, so text is always visible.
+   - `SHOW_FACTS` / `SHOW_RESULTS` / `SHOW_SMS` → React state used by the components.
+   - `LOG` → `Logger.log(event)`.
+   - `SHOW_INPUT_HELP` → highlights the typed box and the helpline line.
+   - `STOP_LISTENING` → `SpeechInput.stop()`.
+6. When all `SPEAK` effects finish, the mic is re-armed ("Tap to answer").
+
+## 3. Speech behaviour (browser)
+
+- **Tap-to-talk, one utterance per tap** (`continuous = false`). No barge-in in v1. Recognition
+  is stopped while the app is speaking, so it never hears itself.
+- Recognition language codes: `te-IN`, `hi-IN`, `en-IN`. Use `webkitSpeechRecognition` when the
+  unprefixed API is absent. Request interim results for the live transcript; use the final
+  result's first alternative for `text` and `confidence`.
+- Telugu recognition in browsers is **unreliable**. The typed box and sample sentences are
+  always visible and are part of the demo, not a hidden fallback.
+- If `SpeechInput.isAvailable()` is false (e.g. Firefox), hide the mic and show a one-line
+  notice. The app is fully usable.
+- Chrome's recogniser sends audio to the vendor's service. That means it needs a network and is
+  not private. State this in the README and the deck ("what it depends on").
+- Speech output: pick the first `speechSynthesis` voice whose `lang` starts with the target
+  language. If none exists, `SpeechOutput.canSpeak(lang)` is false and output is text-only.
+
+## 4. Session lifecycle
+
+- A session is created when the page loads or when "Start over" is pressed. `SESSION_START`
+  is dispatched once.
+- "Start over" discards all state (facts, logs shown in the debug panel) and creates a new one.
+- Nothing is persisted. Closing the tab ends the session and everything is gone.
+- After `CLOSED`, the text/typing box is disabled and a "Start over" button is shown.
+
+## 5. Configuration
+
+`.env.example` (all optional, none secret):
+
+```
+# Default UI/reply language: te | hi | en
+VITE_DEFAULT_LANG=te
+# Extractor: rules (default) | model. 'model' needs the optional server and a key (D2).
+VITE_EXTRACTOR=rules
+```
+
+There must be **no** variable that is required to start. The app must also run with no `.env`
+file at all.
+
+Optional server config (`server/.env`, never committed): `MODEL_PROVIDER`, `MODEL_API_KEY`,
+`MODEL_NAME`, `PORT`. Start it with `npm run dev:full`; plain `npm run dev` never starts it. If the
+server is down, unreachable, slow (> 4 s), or the key is missing, the app silently uses the
+rule-based extractor and shows a small "basic mode" badge. When the model path is active the UI
+shows "AI extraction on" (D24).
+
+## 6. Logging
+
+`MemoryLogger` stores `LogEvent[]` (type defined in `data-model.md` §6, which has no field that
+can hold a fact value, name, number or transcript). A debug panel (shown with `?debug=1`) lists
+events. `tests/logs.test.ts` runs a full scenario and asserts that no serialised log event
+contains any of the test fixture's fact values, names or transcript text.
+
+## 7. Screens and layout (single page)
+
+```
+┌───────────────────────────────────────────────────────────────┐
+│ Bharosa      [te | hi | en]      SAMPLE DATA badge   Start over│
+├───────────────────────┬───────────────────────────────────────┤
+│ Conversation          │ Facts table  (heard / confirmed)       │
+│  agent & user lines   │ Result cards (one per scheme)          │
+│                       │ SMS preview                            │
+│ [ 🎤 Tap to answer ]  │ (debug panel when ?debug=1)            │
+│ [ typed input   ][⏎]  │                                        │
+│ sample sentences      │                                        │
+├───────────────────────┴───────────────────────────────────────┤
+│ Simulated call. Not a live phone line. Sample data, not official│
+└───────────────────────────────────────────────────────────────┘
+Route /tests  → test page (see testing.md)
+```
+
+Rules for components:
+- Components take the output contracts as props (`FactsTableRow[]`, `ResultCard[]`,
+  `SmsPreview`, `SpokenLine`). They do not compute eligibility and do not build sentences.
+- A `ResultCard` with `dataStatus === 'SAMPLE'` **must** show a visible "SAMPLE data" badge.
+- Large readable text, strong contrast, keyboard operable, `aria-live="polite"` on the
+  conversation area, all controls labelled.
+- Telugu and Devanagari text must render with a font stack that covers them (system fonts are
+  fine; do not rely on a web font that needs a network).
+
+## 8. Error screens
+
+- Invalid scheme/phrase/lexicon data → blocking screen: file, field, and what is wrong. The
+  conversation does not start.
+- Unsupported browser features → inline notices, never a crash.
+
+## 9. Scripts (package.json)
+
+```
+dev        vite
+dev:full   vite + node server (optional, needs keys)
+build      tsc --noEmit && vite build
+preview    vite preview
+test       vitest run
+test:watch vitest
+typecheck  tsc --noEmit
+lint       eslint . --max-warnings 0
+```
+
+`npm test` must pass offline. CI is optional; if added, it runs `typecheck`, `lint`, `test`.
+
+## 10. Optional / stretch (only after everything in build-plan.md is done)
+
+- Premium voice: Sarvam speech-to-text and text-to-speech via `server/`, as adapters on the existing
+  ports (D23). Only after 10/10 cases pass and the feature freeze in build-plan.md.
+- Hindi phrase bank and lexicon.
+- Live link on a static host.
+
+## 11. Model extractor (key-gated, in v1 scope)
+
+Flow in the hook, **only in the `DESCRIBE` state and only when `VITE_EXTRACTOR=model`**:
+
+1. Start the rule-based extraction (sync) as the baseline.
+2. Call `ModelExtractor.extractAsync(text, lang, signal)` with a 4 s abort timeout.
+3. If it succeeds and validates, merge: `facts = { ...rules.facts, ...model.facts }` (model wins on
+   overlap), `schemeKeywordFound = rules || model`. Otherwise use the rule-based result alone.
+4. Attach the merged result to the event as `extraction`. The reducer uses it instead of calling
+   the sync extractor.
+
+Everything the model returns is stored as `heard`. It can never be `confirmed`, so a wrong or
+invented value cannot affect eligibility: every deciding fact is re-asked and the direct answer
+wins. The model is never used for confirmation, eligibility, or spoken output.

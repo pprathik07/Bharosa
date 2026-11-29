@@ -1,0 +1,39 @@
+# @name .gitignore
+# @functionality Keeps dependencies, build output, secrets, local tooling and design files out of git.
+
+# Dependencies
+node_modules/
+
+# Build and test output
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Secrets: keys live only in local .env files (D21); the examples are committed
+.env
+.env.*
+!.env.example
+server/.env
+!server/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor, OS and local tool folders
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Design mockups and images stay out of the repository
+Bharosa-png1/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.psd
+*.fig
