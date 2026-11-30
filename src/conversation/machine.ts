@@ -243,6 +243,12 @@ function applyRevision(turn: Turn, ctx: MachineContext, text: string): boolean {
   return true;
 }
 
+/** The follow-up for children's ages: all of them, the one child's, or only the ones still missing. */
+function askAges(turn: Turn, count: number, given: number): Turn {
+  if (given > 0) return turn.speak('reask_child_ages_rest', { remaining: String(count - given) });
+  return count === 1 ? turn.speak('reask_child_age_one') : turn.speak('reask_child_ages', { count: String(count) });
+}
+
 function confirm(turn: Turn, ctx: MachineContext, transcript: Transcript): Transition {
   const text = transcript.text;
   const fact = turn.state.currentFact;
@@ -260,14 +266,15 @@ function confirm(turn: Turn, ctx: MachineContext, transcript: Transcript): Trans
       // Not a failure: she gave the count. Keep it as heard, so a reply of just the ages completes it.
       const source = transcript.channel === 'typed' ? 'typed' : 'speech';
       turn.update({ facts: storeHeard(turn.state.facts, { fact: 'children', value: { count: parsed.count, ages: [...parsed.ages] } }, source), awaitingAgesFor: parsed.count });
-      if (parsed.ages.length > 0) return turn.speak('reask_child_ages_rest', { remaining: String(parsed.count - parsed.ages.length) }).done();
-      return (parsed.count === 1 ? turn.speak('reask_child_age_one') : turn.speak('reask_child_ages', { count: String(parsed.count) })).done();
+      return askAges(turn, parsed.count, parsed.ages.length).done();
     }
     const offer = turn.fail('invalid_answer');
     // Say what to fix: a bare "yes", two answers at once, or something not understood.
     const bare = isBareReply(withoutFillers(tokenize(text), ctx.lexicon), ctx.lexicon);
     turn.speak(bare ? 'reask_value' : parsed.reason === 'ambiguous' ? 'reask_one' : parsed.reason === 'notMonthly' ? 'reask_monthly' : 'reask_rephrase');
     if (offer) turn.offerHelpline();
+    // While the ages are being collected, ask for the ages again, not the whole children question.
+    if (fact === 'children' && awaiting !== null) return askAges(turn, awaiting, heardAges.length).done();
     return turn.ask(fact).done();
   }
 

@@ -39,6 +39,16 @@ describe('children: the count first, then the ages', () => {
     expect(run.children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [10, 7] } });
   });
 
+  it('owner run: grown children, a repeated count and a garbled answer all keep asking only for the ages', () => {
+    const grown = afterChildrenQuestion('I have two children', 'first child is 25 years old and the second child is 30 years old');
+    expect(grown.keys[0]).toEqual(['reask_child_ages']);
+    expect(grown.children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [25, 30] } });
+    expect(afterChildrenQuestion('2', '20, 30').children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [20, 30] } });
+    const repeated = afterChildrenQuestion('I have two children', 'I have two children', 'purple banana', '20 and 18');
+    expect(repeated.keys.slice(0, 3)).toEqual([['reask_child_ages'], ['reask_child_ages'], ['reask_rephrase', 'reask_child_ages']]);
+    expect(repeated.children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [20, 18] } });
+  });
+
   it('"a son aged 8" is one child aged 8', () => {
     expect(parse('children', 'a son aged 8')).toEqual({ kind: 'value', fact: 'children', value: { count: 1, ages: [8] } });
     expect(parse('children', 'एक बेटा, 12 साल')).toMatchObject({ kind: 'value', value: { count: 1, ages: [12] } });

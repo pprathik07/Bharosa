@@ -9,7 +9,6 @@ import { parseAnswer } from '../../src/conversation/confirmAnswer';
 import { initialState } from '../../src/conversation/state';
 import type { Effect } from '../../src/conversation/effects';
 import { play, typed } from '../../src/testcases/session';
-import { HI } from '../../src/i18n/hi';
 import { LEXICON } from '../fixtures/lexicon';
 
 describe('Hindi answers', () => {
@@ -53,12 +52,13 @@ describe('a full Hindi call', () => {
     expect(run.state.lang).toBe('hi');
     expect(run.state.results?.length).toBe(5);
     const lines = spoken(run.turns);
-    expect(lines.length).toBeGreaterThan(8);
+    expect(lines.length).toBeGreaterThan(6);
     for (const line of lines) {
       expect(line.fallback, line.key).toBe(false);
       expect(line.text, line.key).toMatch(/[ऀ-ॿ]/);
     }
-    expect(lines.some((l) => l.text.startsWith('विधवा पेंशन: ') && l.key === 'result_qualifies')).toBe(true);
-    expect(lines.some((l) => l.text === HI.sample_notice)).toBe(true);
+    expect(lines.some((l) => l.key === 'results_summary')).toBe(true);
+    const cards = run.turns.flat().flatMap((e) => (e.type === 'SHOW_RESULTS' ? e.cards : []));
+    expect(cards.some((c) => c.headline.text.startsWith('विधवा पेंशन: ') && c.headline.key === 'result_qualifies')).toBe(true);
   });
 });

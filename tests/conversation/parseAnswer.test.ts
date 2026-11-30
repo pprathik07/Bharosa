@@ -70,7 +70,7 @@ describe('parseAnswer rejects (te / hi / en)', () => {
     ['children', 'yes'],
     ['children', 'అవును'],
     ['children', 'हाँ'],
-    ['children', 'one child aged 40'],
+    ['children', 'one child aged 70'],
     ['landAcres', '2 or 3 acres'],
     ['landAcres', 'సరే'],
     ['landAcres', 'जी'],

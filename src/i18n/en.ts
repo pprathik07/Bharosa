@@ -33,6 +33,7 @@ export const EN: Readonly<Record<PhraseKey, string>> = {
   ask_missing: 'To check {schemeName}, please tell me your {factName}.',
   docs_office: 'Documents needed: {documents}. Nearest office: {office}.',
   sample_notice: 'This demo uses sample rules, not official ones.',
+  results_summary: 'Done. You meet the written rules for {qualifies} of {total} schemes. The details are on screen. These are sample rules.',
   sms_offer: 'Shall I show you a text message summary? Say yes or no.',
   sms_shown: 'Here is the summary. In real use it would be sent to your phone.',
   opt_out_ack: 'Okay, I am stopping now. Thank you.',

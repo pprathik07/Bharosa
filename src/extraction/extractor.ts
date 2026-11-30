@@ -22,7 +22,7 @@ export interface AsyncExtractor {
 }
 
 export const MAX_CHILDREN = 20;
-export const MAX_CHILD_AGE = 25;
+export const MAX_CHILD_AGE = 60;
 
 const ChildrenSchema = z
   .object({

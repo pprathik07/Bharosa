@@ -39,6 +39,7 @@ export const PHRASE_KEYS = [
   'docs_office',
   'sample_notice',
   'sms_offer',
+  'results_summary',
   'sms_shown',
   'opt_out_ack',
   'goodbye',

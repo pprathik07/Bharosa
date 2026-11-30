@@ -64,6 +64,9 @@ function parseChildren(tokens: readonly Token[], numbers: readonly number[], lex
   const complete = count !== undefined && ages.length === count && count > 0;
   // A bare count is ambiguous on its own; after the ages question (or with two or more children heard) bare numbers are the ages.
   if (known !== null && known.count > 0 && !complete && numbers.length > 0 && numbers.every(isChildAge) && (known.askedForAges || (known.count > 1 && numbers.length >= 2))) {
+    // "I have two children" said again while the ages are asked is the count repeated, not an age of 2.
+    const restatedCount = numbers.length === 1 && count === known.count && containsPhrase(tokens, lexicon.groups.children);
+    if (restatedCount) return { kind: 'invalid', reason: 'needAges', count: known.count, ages: known.askedForAges ? known.ages : [] };
     const given = [...(known.askedForAges ? known.ages : []), ...numbers];
     if (given.length === known.count) return { kind: 'value', fact: 'children', value: { count: known.count, ages: given } };
     if (given.length < known.count) return { kind: 'invalid', reason: 'needAges', count: known.count, ages: given };

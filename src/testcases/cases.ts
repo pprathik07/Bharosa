@@ -59,6 +59,11 @@ function spokenText(effects: readonly Effect[], key: string): string {
   return effects.flatMap((e) => (e.type === 'SPEAK' && e.line.key === key ? [e.line.text] : [])).join(' ');
 }
 
+/** The verdict line on a scheme's result card: it carries the rule and its description (D43). */
+function cardHeadline(effects: readonly Effect[], schemeId: string): string {
+  return effects.flatMap((e) => (e.type === 'SHOW_RESULTS' ? e.cards.filter((c) => c.schemeId === schemeId).map((c) => c.headline.text) : [])).join(' ');
+}
+
 function factStatusAndValue(facts: Facts): unknown {
   return Object.fromEntries(FACT_KEYS.map((k) => [k, { status: facts[k].status, value: facts[k].value }]));
 }
@@ -101,14 +106,14 @@ const incomeMissingMayQualify: RequiredCase = {
 
 const incomeFailsRule: RequiredCase = {
   id: 'income_fails_rule',
-  summary: 'Income 12000 fails widow pension rule R3 (spoken with its description); scholarship still qualifies.',
+  summary: 'Income 12000 fails widow pension rule R3 (shown with its description); scholarship still qualifies.',
   run: () => {
     const run = startedWith(...answersA(inputs().answers.monthlyIncomeHigh));
-    const line = spokenText(lastTurn(run), 'result_not');
+    const line = cardHeadline(lastTurn(run), 'widow_pension');
     return outcome([
       check('widow_pension outcome', 'DOES_NOT_QUALIFY', result(run.state, 'widow_pension')?.outcome),
       check('widow_pension failed rules', ['R3'], result(run.state, 'widow_pension')?.failedRuleIds),
-      check('spoken line names R3 and its rule', true, line.includes('R3') && line.includes('Your monthly income is under 10000 rupees')),
+      check('result line names R3 and its rule', true, line.includes('R3') && line.includes('Your monthly income is under 10000 rupees')),
       check('child_scholarship outcome', 'QUALIFIES', result(run.state, 'child_scholarship')?.outcome),
     ]);
   },

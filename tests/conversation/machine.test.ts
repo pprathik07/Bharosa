@@ -156,9 +156,12 @@ describe('confirmation', () => {
 describe('results and SMS offer', () => {
   const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
 
-  it('speaks one headline per scheme, then documents/office, then the SAMPLE notice, then the offer', () => {
+  it('speaks one short summary (the cards carry every verdict and rule), then the offer', () => {
     const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard);
-    expect(spokenKeys(run.turns.at(-1) ?? [])).toEqual(['result_qualifies', 'result_qualifies', 'result_not', 'result_qualifies', 'result_qualifies', 'docs_office', 'sample_notice', 'sms_offer']);
+    const last = run.turns.at(-1) ?? [];
+    expect(spokenKeys(last)).toEqual(['results_summary', 'sms_offer']);
+    const cards = last.flatMap((e) => (e.type === 'SHOW_RESULTS' ? e.cards : []));
+    expect(cards.map((c) => c.headline.key)).toEqual(['result_qualifies', 'result_qualifies', 'result_not', 'result_qualifies', 'result_qualifies']);
   });
 
   it('yes shows the SMS preview and closes', () => {

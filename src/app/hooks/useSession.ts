@@ -14,63 +14,22 @@ import { foundAScheme } from '../../conversation/outputs';
 import { phrase } from '../../conversation/phrases';
 import type { SessionState } from '../../conversation/state';
 import { initialState } from '../../conversation/state';
-import type { FactsTableRow, ResultCard, SmsPreview, SpokenLine, StateName } from '../../domain/outputs';
+import type { SpokenLine, StateName } from '../../domain/outputs';
 import type { FactKey, Lang, Scheme } from '../../domain/types';
 import type { Lexicon } from '../../extraction/lexicon';
 import { RuleBasedExtractor } from '../../extraction/ruleBasedExtractor';
 import { extractWithModel, useServerFeatures } from '../aiExtraction';
 import { createPorts, oneUtterancePerLanguage } from './sessionPorts';
+import type { DemoState, SessionView, TranscriptEntry } from './sessionView';
+import { emptyView } from './sessionView';
 import type { DemoPathId } from '../../i18n/samples';
 import { DEMO_PATHS } from '../../i18n/samples';
-import type { LogEvent } from '../../ports/logger';
 import type { SpeechInputError, Transcript } from '../../ports/speechInput';
 
 // How long a scripted demo answer "listens" before it plays, so the mic states are visible.
 const DEMO_LISTEN_MS = 1200;
 
-export interface TranscriptEntry {
-  id: number;
-  who: 'agent' | 'user';
-  text: string;
-  lang: Lang;
-}
-
-/** The answer she just gave, echoed back large so a wrong value is caught at once. */
-export interface Echo {
-  fact: FactKey;
-  quote: string;
-}
-
-export interface DemoState {
-  path: DemoPathId | null;
-  step: number;
-  micBlocked: boolean;
-}
-
-export interface SessionView {
-  lang: Lang;
-  stateName: StateName;
-  currentFact: FactKey | null;
-  skipped: readonly FactKey[];
-  /** What Bharosa said in the latest turn: shown large as the current prompt. */
-  prompt: SpokenLine[];
-  echo: Echo | null;
-  entries: TranscriptEntry[];
-  rows: FactsTableRow[];
-  cards: ResultCard[];
-  sms: SmsPreview | null;
-  inputHelp: boolean;
-  micBlocked: boolean;
-  listening: boolean;
-  /** Words recognised so far while she speaks, shown live under the mic. */
-  interim: string;
-  speaking: boolean;
-  fallbackUsed: boolean;
-  /** The last turn hit an internal error; the screen says so instead of going silent. */
-  failed: boolean;
-  logs: readonly LogEvent[];
-  demo: DemoState;
-}
+export type { DemoState, Echo, SessionView, TranscriptEntry } from './sessionView';
 
 export interface Session {
   view: SessionView;
@@ -90,30 +49,6 @@ export interface Session {
   toggleMicBlocked: () => void;
   /** Resets to the start screen; with autoStart the new call begins at once. */
   startOver: (lang: Lang, autoStart?: boolean) => void;
-}
-
-function emptyView(lang: Lang, demo: DemoState): SessionView {
-  return {
-    lang,
-    stateName: 'GREETING',
-    currentFact: null,
-    skipped: [],
-    prompt: [],
-    echo: null,
-    entries: [],
-    rows: [],
-    cards: [],
-    sms: null,
-    inputHelp: false,
-    micBlocked: demo.micBlocked,
-    listening: false,
-    interim: '',
-    speaking: false,
-    fallbackUsed: false,
-    failed: false,
-    logs: [],
-    demo: { ...demo, step: 0 },
-  };
 }
 
 function confirmedFact(effects: readonly Effect[]): FactKey | null {
@@ -154,6 +89,9 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
   const loggerRef = useRef(new MemoryLogger());
   const sessionRef = useRef(0);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
+  // Hands-free (D43): one tap on the mic, then it listens again after every reply until something stops it.
+  const handsFreeRef = useRef(false);
+  const resumeRef = useRef<() => void>(() => undefined);
   const speechRef = useRef(0);
   const nextIdRef = useRef(0);
 
@@ -224,7 +162,9 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
         if (!current()) return;
         await ports.voice.speak(line);
       }
-      if (current()) patch(session, (v) => ({ ...v, speaking: false }));
+      if (!current()) return;
+      patch(session, (v) => ({ ...v, speaking: false }));
+      resumeRef.current();
     },
     [patch, ports],
   );
@@ -294,6 +234,8 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
 
   const onError = useCallback(
     (error: SpeechInputError) => {
+      // Silence, a refusal or a network error ends hands-free, so it never loops on its own.
+      handsFreeRef.current = false;
       setView((v) => ({ ...v, listening: false, interim: '', micBlocked: v.micBlocked || isMicRefusal(error) }));
       dispatch({ type: 'USER_ERROR', error });
     },
@@ -303,6 +245,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
   const startOver = useCallback(
     (lang: Lang, autoStart = false) => {
       sessionRef.current += 1;
+      handsFreeRef.current = false;
       silence();
       ports.mic.stop();
       loggerRef.current = new MemoryLogger();
@@ -369,6 +312,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
 
   const tapMic = useCallback(() => {
     if (view.listening) {
+      handsFreeRef.current = false;
       ports.mic.stop();
       setView((v) => ({ ...v, listening: false, interim: '' }));
       return;
@@ -378,6 +322,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       ports.demoMic.fail('not_allowed');
       return;
     }
+    handsFreeRef.current = true;
     if (view.demo.path !== null) {
       playDemoStep();
       return;
@@ -386,9 +331,26 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     ports.mic.start(stateRef.current.lang);
   }, [playDemoStep, ports, view.demo.micBlocked, view.demo.path, view.listening, view.speaking]);
 
+  // After each reply: listen again (or play the next scripted answer) while hands-free is on and the call is open.
+  resumeRef.current = () => {
+    if (!handsFreeRef.current || stateRef.current.state === 'CLOSED' || view.demo.micBlocked) {
+      handsFreeRef.current = false;
+      return;
+    }
+    if (view.demo.path !== null) {
+      playDemoStep();
+      return;
+    }
+    setView((v) => ({ ...v, listening: true }));
+    ports.mic.start(stateRef.current.lang);
+  };
+
   const submitText = useCallback(
     (text: string) => {
       if (stateRef.current.state === 'CLOSED') return;
+      // Typing means she chose the keyboard: stop listening for her.
+      handsFreeRef.current = false;
+      ports.mic.stop();
       ports.keyboard.start(stateRef.current.lang);
       ports.keyboard.submit(text);
     },

@@ -87,24 +87,10 @@ export function resultCards(results: readonly SchemeResult[], schemes: readonly 
   });
 }
 
-function unique(values: readonly string[]): string[] {
-  return [...new Set(values)];
-}
-
-/** Spoken summary (conversation-flow.md §7): one headline per scheme, then documents/office once, then the SAMPLE notice. */
+/** Spoken at the end: one short line. Every verdict, rule and document is already on screen (D43). */
 export function spokenResults(cards: readonly ResultCard[], lang: Lang, phrase: PhraseFn): SpokenLine[] {
-  const lines = cards.map((card) => card.headline);
-  const hopeful = cards.filter((card) => card.outcome !== 'DOES_NOT_QUALIFY');
-  if (hopeful.length > 0) {
-    lines.push(
-      phrase('docs_office', lang, {
-        documents: unique(hopeful.flatMap((c) => c.documents)).join(', '),
-        office: unique(hopeful.map((c) => c.office)).join(', '),
-      }),
-    );
-  }
-  if (cards.some((card) => card.dataStatus === 'SAMPLE')) lines.push(phrase('sample_notice', lang));
-  return lines;
+  const qualifies = cards.filter((card) => card.outcome === 'QUALIFIES').length;
+  return [phrase('results_summary', lang, { qualifies: String(qualifies), total: String(cards.length) })];
 }
 
 /** The brief's reach measure: a call "found a scheme" when at least one scheme came out Qualifies. */

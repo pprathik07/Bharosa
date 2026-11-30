@@ -33,6 +33,7 @@ export const HI: Readonly<Record<PhraseKey, string>> = {
   ask_missing: '{schemeName} जाँचने के लिए कृपया अपनी {factName} बताइए।',
   docs_office: 'ज़रूरी काग़ज़: {documents}। नज़दीकी दफ़्तर: {office}।',
   sample_notice: 'यह डेमो नमूना नियमों पर चलता है, सरकारी नियमों पर नहीं।',
+  results_summary: 'हो गया। {total} में से {qualifies} योजनाओं के लिखे नियम आप पूरे करती हैं। पूरी जानकारी स्क्रीन पर है। ये नमूना नियम हैं।',
   sms_offer: 'क्या मैं आपको संदेश में सारांश दिखाऊँ? हाँ या नहीं बोलिए।',
   sms_shown: 'यह रहा सारांश। असल में यह आपके फ़ोन पर भेजा जाएगा।',
   opt_out_ack: 'ठीक है, मैं अब रुक रही हूँ। धन्यवाद।',
