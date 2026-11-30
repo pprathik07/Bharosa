@@ -172,3 +172,7 @@ Full design: [`docs/`](docs/): start with [`AGENTS.md`](AGENTS.md), then
 The design draws on the author's earlier voice-agent work. All code in this repository was written
 for this event. Telugu and Hindi are both complete (every line, scheme name and answer button), but the
 wording is a draft pending review by native speakers.
+
+On commit history: the work was built in phases during the hackathon, and on the final day the
+local history was reorganised into one commit per phase (P0 to P5, then the final additions) before
+the first push. That is why every commit carries the same date. No code predates the event.
