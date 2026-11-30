@@ -57,7 +57,7 @@ describe('self-corrections: the value after the correction wins', () => {
     ['maritalStatus', 'వివాహిత కాదు', 'single'],
     ['rationCard', "No, I don't have one", false],
     ['rationCard', 'राशन कार्ड नहीं है', false],
-    ['monthlyIncome', 'I do not earn anything', 'invalid'],
+    ['monthlyIncome', 'I do not earn anything', 0],
     ['age', "I'd rather not say", 'invalid'],
   ] as const)('a correction word that is part of the answer does no harm — %s: %s', (fact, text, expected) => {
     expect(value(fact, text)).toEqual(expected);
@@ -89,7 +89,7 @@ describe('code-switching in romanized Hindi and Telugu', () => {
   });
 
   it('English "do not" is never read as the Hindi number two', () => {
-    expect(parse('monthlyIncome', 'I do not have any income')).toEqual({ kind: 'invalid' });
+    expect(parse('monthlyIncome', 'I do not have any income')).toEqual({ kind: 'value', fact: 'monthlyIncome', value: 0 });
     expect(value('children', 'I do not have children, none')).toEqual({ count: 0, ages: [] });
   });
 

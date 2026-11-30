@@ -42,6 +42,9 @@ const LexiconFileSchema = z
     fillers: PhraseListSchema,
     corrections: PhraseListSchema,
     revise: PhraseListSchema,
+    notMonthly: PhraseListSchema,
+    noIncome: PhraseListSchema,
+    oneChild: PhraseListSchema,
     factNames: z
       .object({
         age: PhraseListSchema,
@@ -89,6 +92,9 @@ export const PHRASE_GROUPS = [
   'fillers',
   'corrections',
   'revise',
+  'notMonthly',
+  'noIncome',
+  'oneChild',
 ] as const;
 
 export type PhraseGroup = (typeof PHRASE_GROUPS)[number];

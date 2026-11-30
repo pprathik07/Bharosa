@@ -274,6 +274,7 @@ export interface SessionState {
   results: SchemeResult[] | null;
   closedReason: 'opt_out' | 'finished' | null;
   heard: ExtractedFacts;              // D31: extracted values, kept for the facts table
+  awaitingAgesFor: number | null;     // D42: children count given without ages, while their ages are asked
 }
 ```
 

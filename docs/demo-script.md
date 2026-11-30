@@ -1,26 +1,84 @@
 # Demo video script (≤ 3:00, hook in the first 30 seconds)
 
-Record in Chrome at a normal laptop size. Keep **Prototype controls** ready as the fallback if live
-Telugu recognition misbehaves on the day (they play the same answers through the same speech port).
-Say "simulated call" and "sample rules". Never say "official", "live phone line" or "real SMS".
+Every line below was run against this build on 30 Nov 2026. Type each answer, or dictate it with
+Wispr Flow into the answer box (same path). Say "simulated call" and "sample rules". Never say
+"official", "live phone line" or "real SMS".
 
-| Time | Show | Say (one line) | Criterion |
-|---|---|---|---|
-| **0:00–0:30 Hook** | Start the call. Speak *మా ఆయన చనిపోయారు, నా వయసు అరవై రెండు, monthly income మూడు వేలు*. At the age question say only *అవును* → **"say the value, not just yes"**. Say *అరవై రెండు* → **I heard 62**. Jump to the result: **Widow pension: Qualifies**, R1 ✓ R2 ✓ *(you said 62)* R3 ✓ *(you said ₹3,000)*. | "A polite yes never counts. She says the value, and written rules decide, naming each rule." | Voice depth, messy speech |
-| 0:30–0:50 | Start screen and the problem: one line on who it is for. | "Lakshmi is widowed. She doesn't know which schemes she can claim, and the middleman charges her to ask." | Problem fit (30%) |
-| 0:50–1:30 | A fuller call in Telugu: live words under the mic, **Your facts** filling in, then a correction: children *ఇద్దరు కాదు, ముగ్గురు, 12, 9, 4* → **was 2 → now 3**. | "It corrects itself the way people do, and shows what changed." | Messy speech (25%) |
-| 1:30–2:00 | Code-switching: *aath hazaar rupaye* (Hinglish) is understood; then *actually, change my age to 35* → "Changed your age to 35" and the results re-check. | "Telugu, Hindi, English, mixed or in English letters. She can change any answer by voice." | Voice depth (30%) |
-| 2:00–2:25 | Results: open **How this was decided** on two cards (one Qualifies, one Does not qualify). Say yes to the SMS → preview marked **Not sent**. | "No AI decides her result. The SMS is a preview; real SMS needs DLT registration." | Structured output, UX |
-| 2:25–2:45 | `/tests` → **Run all** → 10/10. Point at the SAMPLE DATA banner and a rule's provenance in the JSON. | "Ten required cases, run offline, same code. Every rule carries its own source and date." | Reliability |
-| 2:45–3:00 | Roadmap slide: phone line through the same ports. | "Next: a real phone line plugged into the same ports. The engine doesn't change." | Close |
+## Setup (2 minutes before recording)
 
-## Before recording
+- `npm run dev`, open http://localhost:5173 in **Chrome**, window at normal laptop size, light theme.
+- Telugu replies: spoken only if the Gemini key still has speech quota (about 10 clips a day on the
+  free tier). If not, Telugu replies appear as text, which is fine: say "replies are on screen".
+  Hindi and English replies are spoken by Chrome's own voices, no key needed.
+- Do one dry run of take 1, then **Start over** (top right) before recording.
 
-- Chrome, microphone allowed, a quiet room. Check that Telugu recognition works on this machine.
-- If no Telugu voice is installed, replies still appear on screen; say so rather than hide it.
-- Dry-run the hook twice. It must land inside 30 seconds.
+## Take 1 · Hook in Telugu (0:00–0:35)
+
+Page language: **తెలుగు** (default). Click **Start the call**.
+
+| Type / say | Bharosa answers |
+|---|---|
+| `మా ఆయన చనిపోయారు, నా వయసు అరవై రెండు, monthly income మూడు వేలు` | మీ వయసు ఎంత? సంఖ్య చెప్పండి. (How old are you?) |
+| `అవును` | దయచేసి విలువ చెప్పండి, కేవలం అవును అంటే చాలదు. (**Please say the value, not just yes.**) |
+| `అరవై రెండు` | marital status question; **I heard 62** card appears |
+| `విధవ` | children question |
+| `పిల్లలు లేరు` | land question |
+| `భూమి లేదు` | income question (asked even though it was heard: every deciding fact is confirmed) |
+| `మూడు వేలు` | ration-card question |
+| `నా దగ్గర లేదు` | results |
+
+Say over it: *"A polite yes never counts. She says the value, and written rules decide, naming each rule."*
+
+Results to point at: **Widow pension: Qualifies** (R1, R2 you said 62, R3 you said ₹3,000), Ration card
+Qualifies, Housing support Qualifies, Child scholarship Does not qualify (R1), Skills training Does not
+qualify (R2, age 45 or under). Open **How this was decided** on one card.
+
+## Take 2 · Who it is for (0:35–0:50)
+
+Point at the start screen. Say: *"Lakshmi is widowed and reads only Telugu. She doesn't know which
+schemes she can claim, and the middleman charges her to ask."*
+
+## Take 3 · Messy speech, in English so the voice is heard (0:50–1:45)
+
+Click **English**, then **Start over**, then **Start the call**.
+
+| Type / say | Bharosa answers |
+|---|---|
+| `My husband passed away last year, I have two children, I work in people's homes` | How old are you? |
+| `50` | widowed, married or single? |
+| `Widowed` | How many children…? |
+| `1` | **I heard 1 child. Now please say how old your child is.** |
+| `20` | land question (her answer overrides the "two children" heard earlier) |
+| `no land` | income question |
+| `200 per day` | **Please say how much you earn in a whole month, not in a day or a year.** |
+| `6000` | ration-card question |
+| `I don't have one` | results: Child scholarship **Does not qualify** (her child is 20, rule R1 needs under 18) |
+
+Say: *"It never guesses. A daily wage is not turned into a monthly one; it asks."*
+
+Then, in the **Prototype controls** row (clearly marked "not part of the product"):
+- **Correction · 2 → 3**: tap the mic until results → the facts card shows **was 2 → now 3**.
+- **Self-correction · "35, actually 40"**: the value after "actually" wins.
+
+## Take 4 · Hindi (1:45–2:10)
+
+Click **हिन्दी**, **Start over**, choose **Hindi caller** (prototype controls), **Start the call**,
+tap the mic for each answer. Every line is Hindi, spoken by Chrome's Hindi voice; results show
+**विधवा पेंशन · पात्र**. Say: *"Telugu, Hindi, English, or mixed in one sentence."*
+
+## Take 5 · Proof (2:10–2:40)
+
+Open http://localhost:5173/tests → **Run all** → **10/10 passed**. Point at the **SAMPLE DATA** banner.
+Say: *"Ten required cases, same code, offline. Code decides eligibility, not the AI. These are sample
+rules until someone checks them against the official source."*
+
+## Take 6 · Close (2:40–3:00)
+
+Say: *"Next: a toll-free number on the same engine, then a 50-household pilot with self-help groups.
+`docker compose up` runs it with no keys."*
 
 ## Honesty checks
 
-- Hindi replies fall back to English (shown by a badge); don't claim a full Hindi conversation.
-- Mention Wispr Flow only for what you actually did with it.
+- Don't claim a live phone line, real SMS or official rules.
+- Telugu speech depends on the optional key's quota; text replies are the honest fallback.
+- Mention Wispr Flow only if you dictated with it in the video.

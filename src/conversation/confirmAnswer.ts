@@ -17,7 +17,9 @@ export type ParsedValue = { [K in FactKey]: { kind: 'value'; fact: K; value: Fac
  * Why an answer was refused, so the reply can say what to fix: more than one value ("married and
  * widowed"), or a number of children without one age per child. No reason means "not understood".
  */
-export type Invalid = { kind: 'invalid'; reason?: 'ambiguous' } | { kind: 'invalid'; reason: 'needAges'; count: number };
+export type Invalid =
+  | { kind: 'invalid'; reason?: 'ambiguous' | 'notMonthly' }
+  | { kind: 'invalid'; reason: 'needAges'; count: number; ages: readonly number[] };
 
 export type ParseResult = ParsedValue | { kind: 'skip' } | Invalid;
 
@@ -47,15 +49,34 @@ const isChildAge = (age: number): boolean => Number.isInteger(age) && age >= 0 &
  * "4" or "4 children, 12 and 14" gives a count but not every age; the rules need each age (rules-engine.md),
  * so the reply asks for them. When she already gave the count, a reply of exactly that many ages completes it.
  */
-function parseChildren(tokens: readonly Token[], numbers: readonly number[], lexicon: Lexicon, knownCount: number | null): ParseResult {
+/** What the call already knows about her children before this answer. */
+export interface KnownChildren {
+  count: number;
+  /** Ages she has already given, when she answers them a few at a time. */
+  ages: readonly number[];
+  /** True right after Bharosa asked "how old is each one?": then a bare number is an age, never a count. */
+  askedForAges: boolean;
+}
+
+function parseChildren(tokens: readonly Token[], numbers: readonly number[], lexicon: Lexicon, known: KnownChildren | null): ParseResult {
   if (containsPhrase(tokens, lexicon.groups.none)) return { kind: 'value', fact: 'children', value: { count: 0, ages: [] } };
   const [count, ...ages] = numbers;
-  const agesOnly = knownCount !== null && knownCount > 1 && numbers.length >= 2 && ages.length !== count && numbers.every(isChildAge);
-  if (agesOnly && numbers.length === knownCount) return { kind: 'value', fact: 'children', value: { count: knownCount, ages: [...numbers] } };
-  if (agesOnly && numbers.length < knownCount) return { kind: 'invalid', reason: 'needAges', count: knownCount };
+  const complete = count !== undefined && ages.length === count && count > 0;
+  // A bare count is ambiguous on its own; after the ages question (or with two or more children heard) bare numbers are the ages.
+  if (known !== null && known.count > 0 && !complete && numbers.length > 0 && numbers.every(isChildAge) && (known.askedForAges || (known.count > 1 && numbers.length >= 2))) {
+    const given = [...(known.askedForAges ? known.ages : []), ...numbers];
+    if (given.length === known.count) return { kind: 'value', fact: 'children', value: { count: known.count, ages: given } };
+    if (given.length < known.count) return { kind: 'invalid', reason: 'needAges', count: known.count, ages: given };
+  }
+  // "a son aged 8": one child named in words, one number, which is the age.
+  const [only] = numbers;
+  if (numbers.length === 1 && only !== undefined && containsPhrase(tokens, lexicon.groups.oneChild)) {
+    return isChildAge(only) ? { kind: 'value', fact: 'children', value: { count: 1, ages: [only] } } : INVALID;
+  }
+  if (numbers.length === 0 && containsPhrase(tokens, lexicon.groups.oneChild)) return { kind: 'invalid', reason: 'needAges', count: 1, ages: [] };
   if (count === undefined || !Number.isInteger(count) || count < 0 || count > MAX_CHILDREN) return INVALID;
   if (!ages.every(isChildAge) || ages.length > count) return INVALID;
-  if (ages.length < count) return { kind: 'invalid', reason: 'needAges', count };
+  if (ages.length < count) return { kind: 'invalid', reason: 'needAges', count, ages };
   return { kind: 'value', fact: 'children', value: { count, ages } };
 }
 
@@ -70,7 +91,10 @@ function parseLand(tokens: readonly Token[], numbers: readonly number[], lexicon
   return { kind: 'value', fact: 'landAcres', value: acres };
 }
 
-function parseIncome(numbers: readonly number[]): ParseResult {
+/** A daily or yearly figure is never converted (that would be an invented rule); she is asked for the month. */
+function parseIncome(tokens: readonly Token[], numbers: readonly number[], lexicon: Lexicon): ParseResult {
+  if (numbers.length === 0 && containsPhrase(tokens, lexicon.groups.noIncome)) return { kind: 'value', fact: 'monthlyIncome', value: 0 };
+  if (numbers.length > 0 && containsPhrase(tokens, lexicon.groups.notMonthly)) return { kind: 'invalid', reason: 'notMonthly' };
   const unique = distinct(numbers);
   const amount = unique[0];
   if (unique.length > 1) return AMBIGUOUS;
@@ -78,7 +102,7 @@ function parseIncome(numbers: readonly number[]): ParseResult {
   return { kind: 'value', fact: 'monthlyIncome', value: amount };
 }
 
-function parseTokens(fact: FactKey, tokens: readonly Token[], lexicon: Lexicon, knownCount: number | null): ParseResult {
+function parseTokens(fact: FactKey, tokens: readonly Token[], lexicon: Lexicon, known: KnownChildren | null): ParseResult {
   if (isBareReply(tokens, lexicon)) return INVALID;
   const numbers = findNumbers(tokens, lexicon.numbers).map((n) => n.value);
 
@@ -91,11 +115,11 @@ function parseTokens(fact: FactKey, tokens: readonly Token[], lexicon: Lexicon, 
       return rest.length === 0 ? { kind: 'value', fact, value: status } : AMBIGUOUS;
     }
     case 'children':
-      return parseChildren(tokens, numbers, lexicon, knownCount);
+      return parseChildren(tokens, numbers, lexicon, known);
     case 'landAcres':
       return parseLand(tokens, numbers, lexicon);
     case 'monthlyIncome':
-      return parseIncome(numbers);
+      return parseIncome(tokens, numbers, lexicon);
     case 'rationCard': {
       const [has, ...rest] = matchRationCard(tokens, lexicon);
       if (has === undefined) return INVALID;
@@ -107,13 +131,13 @@ function parseTokens(fact: FactKey, tokens: readonly Token[], lexicon: Lexicon, 
 }
 
 /** Reads a fact's value from already-cleaned tokens, preferring what she said after a self-correction. */
-export function parseValueTokens(fact: FactKey, tokens: readonly Token[], lexicon: Lexicon, knownCount: number | null = null): ParseResult {
+export function parseValueTokens(fact: FactKey, tokens: readonly Token[], lexicon: Lexicon, known: KnownChildren | null = null): ParseResult {
   const tail = afterLastCorrection(tokens, lexicon);
   if (tail !== null) {
-    const corrected = parseTokens(fact, tail, lexicon, knownCount);
+    const corrected = parseTokens(fact, tail, lexicon, known);
     if (corrected.kind === 'value') return corrected;
   }
-  return parseTokens(fact, tokens, lexicon, knownCount);
+  return parseTokens(fact, tokens, lexicon, known);
 }
 
 /**
@@ -121,8 +145,8 @@ export function parseValueTokens(fact: FactKey, tokens: readonly Token[], lexico
  * so a bare yes/no/ok is never accepted (AGENTS.md rule 4). Filler sounds are ignored and a
  * self-correction wins ("35, actually 40" is 40).
  */
-export function parseAnswer(fact: FactKey, text: string, lexicon: Lexicon, knownChildCount: number | null = null): ParseResult {
+export function parseAnswer(fact: FactKey, text: string, lexicon: Lexicon, known: KnownChildren | null = null): ParseResult {
   const tokens = withoutFillers(tokenize(text), lexicon);
   if (containsPhrase(tokens, lexicon.groups.dontKnow)) return { kind: 'skip' };
-  return parseValueTokens(fact, tokens, lexicon, knownChildCount);
+  return parseValueTokens(fact, tokens, lexicon, known);
 }

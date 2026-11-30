@@ -17,7 +17,7 @@ import { KeyboardIcon, MicIcon, MicOffIcon, RedoIcon, RestartIcon, SendIcon, Spe
 import { glossOf, label } from './text';
 
 // Lines that report a problem are shown as notices so a failure is never a silent repeat.
-const WARNING_KEYS: ReadonlySet<PhraseKey> = new Set<PhraseKey>(['reask_value', 'reask_rephrase', 'reask_one', 'low_confidence', 'out_of_scope', 'helpline_offer']);
+const WARNING_KEYS: ReadonlySet<PhraseKey> = new Set<PhraseKey>(['reask_value', 'reask_rephrase', 'reask_one', 'reask_monthly', 'low_confidence', 'out_of_scope', 'helpline_offer']);
 
 interface DockProps {
   view: SessionView;

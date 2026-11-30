@@ -176,7 +176,11 @@
       "ration card hai",
       "rashan card hai",
       "card hai",
-      "mere paas ration card hai"
+      "mere paas ration card hai",
+      "हाँ है",
+      "हां है",
+      "जी है",
+      "haan hai"
     ],
     "hasNot": [
       "राशन कार्ड नहीं है",
@@ -187,7 +191,9 @@
       "rashan card nahi hai",
       "card nahi hai",
       "mere paas nahi hai",
-      "ration card nahi"
+      "ration card nahi",
+      "नहीं है",
+      "nahi hai"
     ]
   },
   "occupation": {
@@ -414,6 +420,45 @@
     "badlo",
     "badal do",
     "galat"
+  ],
+  "notMonthly": [
+    "रोज़",
+    "रोज",
+    "रोज़ाना",
+    "रोजाना",
+    "दिन",
+    "प्रतिदिन",
+    "हफ्ते",
+    "हफ़्ते",
+    "हफ्ता",
+    "साल",
+    "सालाना",
+    "वार्षिक",
+    "roz",
+    "rozana",
+    "din",
+    "saal",
+    "hafte"
+  ],
+  "noIncome": [
+    "कोई आमदनी नहीं",
+    "आमदनी नहीं",
+    "कोई कमाई नहीं",
+    "कमाई नहीं",
+    "कुछ नहीं",
+    "kuch nahi",
+    "koi kamai nahi",
+    "aamdani nahi"
+  ],
+  "oneChild": [
+    "एक बेटा",
+    "एक बेटी",
+    "एक बच्चा",
+    "मेरा बेटा",
+    "मेरी बेटी",
+    "ek beta",
+    "ek beti",
+    "ek bachcha"
   ],
   "factNames": {
     "age": [

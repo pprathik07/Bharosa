@@ -22,6 +22,8 @@ export interface SessionState {
   askedMissing: FactKey[];
   results: SchemeResult[] | null;
   closedReason: 'opt_out' | 'finished' | null;
+  /** Children count she gave without ages; set only while Bharosa waits for those ages (D42). */
+  awaitingAgesFor: number | null;
 }
 
 export function initialState(lang: Lang): SessionState {
@@ -38,5 +40,6 @@ export function initialState(lang: Lang): SessionState {
     askedMissing: [],
     results: null,
     closedReason: null,
+    awaitingAgesFor: null,
   };
 }

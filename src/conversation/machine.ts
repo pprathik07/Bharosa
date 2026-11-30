@@ -250,26 +250,30 @@ function confirm(turn: Turn, ctx: MachineContext, transcript: Transcript): Trans
   // "Actually, change my age to 40" while another question is open: update that fact, then ask this one again.
   if (applyRevision(turn, ctx, text)) return turn.ask(fact).done();
   const children = turn.state.facts.children;
-  const parsed = parseAnswer(fact, text, ctx.lexicon, children.status === 'heard' ? children.value.count : null);
+  const awaiting = turn.state.awaitingAgesFor;
+  const heardAges = children.status === 'heard' ? children.value.ages : [];
+  const known = awaiting !== null ? { count: awaiting, ages: heardAges, askedForAges: true } : children.status === 'heard' ? { count: children.value.count, ages: heardAges, askedForAges: false } : null;
+  const parsed = parseAnswer(fact, text, ctx.lexicon, known);
 
   if (parsed.kind === 'invalid') {
     if (parsed.reason === 'needAges') {
       // Not a failure: she gave the count. Keep it as heard, so a reply of just the ages completes it.
       const source = transcript.channel === 'typed' ? 'typed' : 'speech';
-      turn.update({ facts: storeHeard(turn.state.facts, { fact: 'children', value: { count: parsed.count, ages: [] } }, source) });
-      return turn.speak('reask_child_ages', { count: String(parsed.count) }).done();
+      turn.update({ facts: storeHeard(turn.state.facts, { fact: 'children', value: { count: parsed.count, ages: [...parsed.ages] } }, source), awaitingAgesFor: parsed.count });
+      if (parsed.ages.length > 0) return turn.speak('reask_child_ages_rest', { remaining: String(parsed.count - parsed.ages.length) }).done();
+      return (parsed.count === 1 ? turn.speak('reask_child_age_one') : turn.speak('reask_child_ages', { count: String(parsed.count) })).done();
     }
     const offer = turn.fail('invalid_answer');
     // Say what to fix: a bare "yes", two answers at once, or something not understood.
     const bare = isBareReply(withoutFillers(tokenize(text), ctx.lexicon), ctx.lexicon);
-    turn.speak(bare ? 'reask_value' : parsed.reason === 'ambiguous' ? 'reask_one' : 'reask_rephrase');
+    turn.speak(bare ? 'reask_value' : parsed.reason === 'ambiguous' ? 'reask_one' : parsed.reason === 'notMonthly' ? 'reask_monthly' : 'reask_rephrase');
     if (offer) turn.offerHelpline();
     return turn.ask(fact).done();
   }
 
   if (parsed.kind === 'skip') {
     const skipped = turn.state.skipped.includes(fact) ? turn.state.skipped : [...turn.state.skipped, fact];
-    turn.update({ skipped }).succeed().speak('skip_ack');
+    turn.update({ skipped, awaitingAgesFor: null }).succeed().speak('skip_ack');
     return advance(turn, ctx);
   }
 
@@ -277,7 +281,7 @@ function confirm(turn: Turn, ctx: MachineContext, transcript: Transcript): Trans
   const heard = heardEntry(turn.state.heard, fact);
   if (heard !== null && contradicts(heard, entry)) turn.log({ type: 'fact_overridden', fact });
   turn
-    .update({ facts: storeConfirmed(turn.state.facts, entry), skipped: turn.state.skipped.filter((f) => f !== fact) })
+    .update({ facts: storeConfirmed(turn.state.facts, entry), skipped: turn.state.skipped.filter((f) => f !== fact), awaitingAgesFor: null })
     .log({ type: 'fact_status', fact, status: 'confirmed' })
     .succeed()
     .showFacts();
@@ -356,7 +360,7 @@ function reopen(state: SessionState, fact: FactKey, ctx: MachineContext): Transi
   if (!answering || !requiredFacts(ctx.schemes).includes(fact)) return { state, effects: [] };
   const rest = state.state === 'CONFIRM_FACT' ? state.factQueue.filter((f) => f !== fact) : [];
   return new Turn(state, ctx)
-    .update({ factQueue: [fact, ...rest], currentFact: fact, consecutiveFailures: 0 })
+    .update({ factQueue: [fact, ...rest], currentFact: fact, consecutiveFailures: 0, awaitingAgesFor: null })
     .moveTo('CONFIRM_FACT')
     .ask(fact)
     .done();

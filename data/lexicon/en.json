@@ -57,7 +57,13 @@
     "no land",
     "none",
     "i have no land",
-    "don't have land"
+    "don't have land",
+    "not own any land",
+    "do not own",
+    "don't own",
+    "dont own",
+    "own no land",
+    "no land at all"
   ],
   "children": [
     "children",
@@ -139,7 +145,11 @@
       "i have one",
       "i have it",
       "got a ration card",
-      "have a card"
+      "have a card",
+      "yes i have",
+      "yes i do",
+      "we have one",
+      "we have a ration card"
     ],
     "hasNot": [
       "don't have",
@@ -148,7 +158,10 @@
       "no ration card",
       "haven't got",
       "no card",
-      "not have"
+      "not have",
+      "no i do not",
+      "no i don't",
+      "we don't have"
     ]
   },
   "occupation": {
@@ -247,6 +260,47 @@
     "update",
     "wrong",
     "not right"
+  ],
+  "notMonthly": [
+    "day",
+    "daily",
+    "days",
+    "week",
+    "weekly",
+    "weeks",
+    "year",
+    "yearly",
+    "years",
+    "annual",
+    "annually",
+    "per annum"
+  ],
+  "noIncome": [
+    "no income",
+    "nothing",
+    "zero income",
+    "no earnings",
+    "no salary",
+    "don't earn",
+    "do not earn",
+    "not earning",
+    "not have any income",
+    "don't have any income",
+    "no money"
+  ],
+  "oneChild": [
+    "a son",
+    "a daughter",
+    "a child",
+    "a boy",
+    "a girl",
+    "one son",
+    "one daughter",
+    "one child",
+    "my son",
+    "my daughter",
+    "only child",
+    "only one child"
   ],
   "factNames": {
     "age": [
