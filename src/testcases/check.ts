@@ -2,8 +2,10 @@
  * @name check.ts
  * @functionality Case result types, deepEqual and the safe runner used by the /tests page.
  * @layer testcases
- * @see docs/testing.md §5
+ * @see docs/testing.md §5, docs/decisions.md D64
  */
+import { SessionKit } from './session';
+
 export interface Check {
   label: string;
   expected: unknown;
@@ -20,7 +22,8 @@ export interface RequiredCase {
   id: string;
   /** Developer-facing summary for the /tests page; not part of the user conversation. */
   summary: string;
-  run: () => CaseOutcome;
+  /** Plays the case on the kit's channel; the kit keeps every state reached, for the web/call comparison (D64). */
+  run: (kit: SessionKit) => CaseOutcome;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -46,9 +49,9 @@ export function outcome(checks: Check[]): CaseOutcome {
 }
 
 /** Runs a case and turns a thrown error into a failed check instead of crashing the page. */
-export function runSafely(testCase: RequiredCase): CaseOutcome {
+export function runSafely(testCase: RequiredCase, kit: SessionKit = new SessionKit()): CaseOutcome {
   try {
-    return testCase.run();
+    return testCase.run(kit);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return outcome([{ label: 'case threw', expected: 'no error', actual: message, passed: false }]);

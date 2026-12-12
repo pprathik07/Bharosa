@@ -23,6 +23,9 @@ export interface AsyncExtractor {
 
 export const MAX_CHILDREN = 20;
 export const MAX_CHILD_AGE = 60;
+/** Her own age: 0 cannot be a caller's age, unlike a child's (D69). */
+export const HER_AGE = { min: 1, max: 120 } as const;
+export const isHerAge = (age: number): boolean => Number.isInteger(age) && age >= HER_AGE.min && age <= HER_AGE.max;
 
 const ChildrenSchema = z
   .object({
@@ -37,8 +40,8 @@ export const ExtractionResultSchema = z
   .object({
     facts: z
       .object({
-        age: z.number().int().min(0).max(120),
-        maritalStatus: z.enum(['widowed', 'married', 'single']),
+        age: z.number().int().min(HER_AGE.min).max(HER_AGE.max),
+        maritalStatus: z.enum(['widowed', 'married', 'separated', 'divorced', 'single']),
         children: ChildrenSchema,
         landAcres: z.number().min(0).max(10000),
         monthlyIncome: z.number().int().min(0).max(10000000),

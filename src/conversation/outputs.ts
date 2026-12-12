@@ -87,6 +87,24 @@ export function resultCards(results: readonly SchemeResult[], schemes: readonly 
   });
 }
 
+/**
+ * On a call (no screen) one verdict per scheme in plain words with her stated value, never a rule ID:
+ * the IDs stay on screen and in the SMS (D61).
+ */
+export function callVerdict(card: ResultCard, lang: Lang, phrase: PhraseFn): SpokenLine {
+  const reason = (rule: RuleLine): string => phrase('call_reason', lang, { rule: rule.description, value: rule.value ?? '' }).text;
+  if (card.outcome === 'QUALIFIES') {
+    return phrase('call_result_qualifies', lang, { schemeName: card.schemeName, reasons: card.matchedRules.map(reason).join('; ') });
+  }
+  const failed = card.failedRules[0];
+  if (card.outcome === 'DOES_NOT_QUALIFY' && failed !== undefined) {
+    return phrase('call_result_not', lang, { schemeName: card.schemeName, reason: reason(failed) });
+  }
+  const missing = card.unknownRules[0];
+  if (missing === undefined) throw new Error(`Scheme '${card.schemeId}' has no rule to explain its verdict`);
+  return phrase('call_result_may', lang, { schemeName: card.schemeName, factName: phrase(FACT_NAME_KEYS[missing.fact], lang).text });
+}
+
 /** Spoken at the end: one short line. Every verdict, rule and document is already on screen (D43). */
 export function spokenResults(cards: readonly ResultCard[], lang: Lang, phrase: PhraseFn): SpokenLine[] {
   const qualifies = cards.filter((card) => card.outcome === 'QUALIFIES').length;

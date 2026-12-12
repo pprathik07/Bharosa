@@ -6,7 +6,6 @@
  */
 import { z } from 'zod';
 import type { Effect } from '../conversation/effects';
-import { reduce } from '../conversation/machine';
 import { phrase } from '../conversation/phrases';
 import type { SessionState } from '../conversation/state';
 import { initialState } from '../conversation/state';
@@ -19,8 +18,8 @@ import { RuleBasedExtractor } from '../extraction/ruleBasedExtractor';
 import type { Check, RequiredCase } from './check';
 import { check, outcome } from './check';
 import { caseContext } from './context';
-import type { Run } from './session';
-import { allEffects, lastTurn, machineContext, play, playThroughSimulatedInput, spoken, spokenKeys, startedWith, typed } from './session';
+import type { Run, SessionKit } from './session';
+import { allEffects, lastTurn, spoken, spokenKeys, typed } from './session';
 
 const FixtureSchema = z.array(
   z
@@ -39,7 +38,7 @@ function inputs(): ReturnType<typeof caseContext>['inputs'] {
 
 function answersA(income: string): string[] {
   const a = inputs().answers;
-  return [inputs().sampleSentence, a.age, a.maritalStatus, a.children, a.landAcres, income, a.rationCard];
+  return [inputs().sampleSentence, a.age, a.maritalStatus, a.children, a.landAcres, income, a.rationCard, inputs().answers.readbackOk];
 }
 
 function result(state: SessionState, schemeId: string): SchemeResult | null {
@@ -71,8 +70,8 @@ function factStatusAndValue(facts: Facts): unknown {
 const widowQualifies: RequiredCase = {
   id: 'widow_qualifies',
   summary: 'Sample sentence plus five direct answers: widow pension and scholarship qualify, ration card fails R1.',
-  run: () => {
-    const run = startedWith(...answersA(inputs().answers.monthlyIncome));
+  run: (kit) => {
+    const run = kit.startedWith(...answersA(inputs().answers.monthlyIncome));
     const widow = result(run.state, 'widow_pension');
     return outcome([
       check('widow_pension outcome', 'QUALIFIES', widow?.outcome),
@@ -88,8 +87,8 @@ const widowQualifies: RequiredCase = {
 const incomeMissingMayQualify: RequiredCase = {
   id: 'income_missing_may_qualify',
   summary: '"I don\'t know" for income gives MAY_QUALIFY, keeps the failed ration card, and asks income once more.',
-  run: () => {
-    const run = startedWith(...answersA(inputs().answers.dontKnow));
+  run: (kit) => {
+    const run = kit.startedWith(...answersA(inputs().answers.dontKnow));
     const last = lastTurn(run);
     const keys = spokenKeys(last);
     return outcome([
@@ -107,8 +106,8 @@ const incomeMissingMayQualify: RequiredCase = {
 const incomeFailsRule: RequiredCase = {
   id: 'income_fails_rule',
   summary: 'Income 12000 fails widow pension rule R3 (shown with its description); scholarship still qualifies.',
-  run: () => {
-    const run = startedWith(...answersA(inputs().answers.monthlyIncomeHigh));
+  run: (kit) => {
+    const run = kit.startedWith(...answersA(inputs().answers.monthlyIncomeHigh));
     const line = cardHeadline(lastTurn(run), 'widow_pension');
     return outcome([
       check('widow_pension outcome', 'DOES_NOT_QUALIFY', result(run.state, 'widow_pension')?.outcome),
@@ -122,9 +121,9 @@ const incomeFailsRule: RequiredCase = {
 const correctionOverridesHeard: RequiredCase = {
   id: 'correction_overrides_heard',
   summary: 'Heard "two children" is overridden by the direct answer "three children, 12, 9 and 4".',
-  run: () => {
+  run: (kit) => {
     const a = inputs().answers;
-    const run = startedWith(inputs().sampleSentence, a.age, a.maritalStatus, a.childrenCorrected);
+    const run = kit.startedWith(inputs().sampleSentence, a.age, a.maritalStatus, a.childrenCorrected);
     const rows = lastTurn(run).flatMap((e) => (e.type === 'SHOW_FACTS' ? e.rows : []));
     const overrides = allEffects(run).filter((e) => e.type === 'LOG' && e.event.type === 'fact_overridden');
     return outcome([
@@ -143,13 +142,12 @@ const correctionOverridesHeard: RequiredCase = {
 const bareYesRejected: RequiredCase = {
   id: 'bare_yes_rejected',
   summary: 'At the ration-card question a bare yes / no / ok (te / hi / en) is rejected and the question is asked again.',
-  run: () => {
+  run: (kit) => {
     const a = inputs().answers;
-    const before = startedWith(inputs().sampleSentence, a.age, a.maritalStatus, a.children, a.landAcres, a.monthlyIncome).state;
-    const ctx = machineContext();
+    const before = kit.startedWith(inputs().sampleSentence, a.age, a.maritalStatus, a.children, a.landAcres, a.monthlyIncome).state;
     const checks: Check[] = [check('reached the ration-card question', ['CONFIRM_FACT', 'rationCard'], [before.state, before.currentFact])];
     for (const reply of inputs().bareReplies) {
-      const next = reduce(before, typed(reply), ctx);
+      const next = kit.step(before, typed(reply));
       const keys = spokenKeys(next.effects);
       const reask = keys.indexOf('reask_value');
       checks.push(
@@ -165,16 +163,18 @@ const bareYesRejected: RequiredCase = {
 
 const twoLowConfidenceOffersHelpline: RequiredCase = {
   id: 'two_low_confidence_offers_helpline',
-  summary: 'Two unclear speech turns offer typing and the helpline; a typed answer then works normally.',
-  run: () => {
-    const confirming = startedWith(inputs().sampleSentence).state;
+  summary: 'Two unclear speech turns offer typing and the helpline (on a call without reading the placeholder aloud); a typed answer then works normally.',
+  run: (kit) => {
+    const confirming = kit.startedWith(inputs().sampleSentence).state;
     const unclear = inputs().lowConfidenceText;
-    const run = play([spoken(unclear, 0.3), spoken(unclear, 0.3), typed(inputs().answers.age)], confirming);
+    const run = kit.play([spoken(unclear, 0.3), spoken(unclear, 0.3), typed(inputs().answers.age)], confirming);
     const [first = [], second = []] = run.turns;
+    const onCall = kit.channel === 'call';
+    const offer = onCall ? 'call_helpline_offer' : 'helpline_offer';
     return outcome([
       check('first turn', ['low_confidence'], spokenKeys(first)),
-      check('second turn', ['low_confidence', 'helpline_offer'], spokenKeys(second)),
-      check('helpline line has the placeholder', true, spokenText(second, 'helpline_offer').includes(HELPLINE_PLACEHOLDER)),
+      check('second turn', ['low_confidence', offer], spokenKeys(second)),
+      check(onCall ? 'the call never reads the placeholder aloud' : 'helpline line has the placeholder', !onCall, spokenText(second, offer).includes(HELPLINE_PLACEHOLDER)),
       check('typed input is highlighted', true, second.some((e) => e.type === 'SHOW_INPUT_HELP')),
       check('typed answer accepted afterwards', { status: 'confirmed', value: 35 }, { status: run.state.facts.age.status, value: run.state.facts.age.value }),
     ]);
@@ -183,13 +183,15 @@ const twoLowConfidenceOffersHelpline: RequiredCase = {
 
 const outOfScopeGetsHelpline: RequiredCase = {
   id: 'out_of_scope_gets_helpline',
-  summary: 'An unrelated question gets the out-of-scope reply with the helpline; nothing is stored.',
-  run: () => {
-    const run = startedWith(inputs().outOfScope);
+  summary: 'An unrelated question gets the out-of-scope reply with the helpline (on a call without reading the placeholder aloud); nothing is stored.',
+  run: (kit) => {
+    const run = kit.startedWith(inputs().outOfScope);
     const last = lastTurn(run);
+    const onCall = kit.channel === 'call';
+    const reply = onCall ? 'call_out_of_scope' : 'out_of_scope';
     return outcome([
-      check('spoken', ['out_of_scope'], spokenKeys(last)),
-      check('reply has the helpline placeholder', true, spokenText(last, 'out_of_scope').includes(HELPLINE_PLACEHOLDER)),
+      check('spoken', [reply], spokenKeys(last)),
+      check(onCall ? 'the call never reads the placeholder aloud' : 'reply has the helpline placeholder', !onCall, spokenText(last, reply).includes(HELPLINE_PLACEHOLDER)),
       check('still describing', 'DESCRIBE', run.state.state),
       check('failure logged', ['out_of_scope'], failureLogs(last)),
       check('no facts stored', [emptyFacts(), {}], [run.state.facts, run.state.heard]),
@@ -197,11 +199,11 @@ const outOfScopeGetsHelpline: RequiredCase = {
   },
 };
 
-function statesForOptOut(): { name: string; state: SessionState }[] {
+function statesForOptOut(kit: SessionKit): { name: string; state: SessionState }[] {
   const a = inputs().answers;
-  const describing = startedWith().state;
-  const confirming = startedWith(inputs().sampleSentence).state;
-  const offering = startedWith(...answersA(a.monthlyIncome)).state;
+  const describing = kit.startedWith().state;
+  const confirming = kit.startedWith(inputs().sampleSentence).state;
+  const offering = kit.startedWith(...answersA(a.monthlyIncome)).state;
   return [
     { name: 'GREETING', state: initialState('en') },
     { name: 'DESCRIBE', state: describing },
@@ -215,13 +217,13 @@ function statesForOptOut(): { name: string; state: SessionState }[] {
 const optOutClosesAtOnce: RequiredCase = {
   id: 'opt_out_closes_at_once',
   summary: 'Stop words in te / hi / en close the session from every state; "don\'t stop" does not; an unclear "stop" still does.',
-  run: () => {
-    const ctx = machineContext();
+  run: (kit) => {
+    
     const checks: Check[] = [];
-    for (const { name, state } of statesForOptOut()) {
+    for (const { name, state } of statesForOptOut(kit)) {
       for (const word of inputs().optOut) {
-        const next = reduce(state, typed(word), ctx);
-        const after = reduce(next.state, typed(inputs().answers.age), ctx);
+        const next = kit.step(state, typed(word));
+        const after = kit.step(next.state, typed(inputs().answers.age));
         checks.push(
           check(`${name} + '${word}': closed by opt-out`, ['CLOSED', 'opt_out'], [next.state.state, next.state.closedReason]),
           check(`${name} + '${word}': acknowledges and stops listening`, true, spokenKeys(next.effects).includes('opt_out_ack') && next.effects.some((e) => e.type === 'STOP_LISTENING')),
@@ -229,11 +231,11 @@ const optOutClosesAtOnce: RequiredCase = {
         );
       }
     }
-    const describing = startedWith().state;
+    const describing = kit.startedWith().state;
     for (const phraseText of inputs().notOptOut) {
-      checks.push(check(`'${phraseText}' does not close`, true, reduce(describing, typed(phraseText), ctx).state.state !== 'CLOSED'));
+      checks.push(check(`'${phraseText}' does not close`, true, kit.step(describing, typed(phraseText)).state.state !== 'CLOSED'));
     }
-    const unclearStop = reduce(startedWith(inputs().sampleSentence).state, spoken(inputs().optOut[0] ?? '', 0.3), ctx);
+    const unclearStop = kit.step(kit.startedWith(inputs().sampleSentence).state, spoken(inputs().optOut[0] ?? '', 0.3));
     checks.push(check('a low-confidence "stop" still closes', 'CLOSED', unclearStop.state.state));
     return outcome(checks);
   },
@@ -242,10 +244,10 @@ const optOutClosesAtOnce: RequiredCase = {
 const typedEqualsVoice: RequiredCase = {
   id: 'typed_equals_voice',
   summary: 'The same words spoken (through the speech port) or typed give identical facts, results and result cards.',
-  run: () => {
+  run: (kit) => {
     const texts = answersA(inputs().answers.monthlyIncome);
-    const voice = playThroughSimulatedInput(texts, 'speech');
-    const keyboard = playThroughSimulatedInput(texts, 'typed');
+    const voice = kit.throughInput(texts, 'speech');
+    const keyboard = kit.throughInput(texts, 'typed');
     return outcome([
       check('facts (status and value)', factStatusAndValue(voice.state.facts), factStatusAndValue(keyboard.state.facts)),
       check('results', voice.state.results, keyboard.state.results),

@@ -7,19 +7,22 @@
 import type { ExtractedFacts, Lang, MaritalStatus } from '../domain/types';
 import { MARITAL_STATUSES } from '../domain/types';
 import type { ExtractionResult, Extractor } from './extractor';
-import { MAX_CHILDREN } from './extractor';
+import { isHerAge, MAX_CHILDREN } from './extractor';
 import type { Lexicon, Phrase, Span, Token } from './lexicon';
 import { afterLastCorrection, containsPhrase, findPhrases, maskSpans, tokenize, withoutFillers } from './lexicon';
+import { numbersAboutHer } from './attribution';
+import { landAcresFrom } from './land';
 import type { NumberSpan } from './numbers';
 import { findNumbers } from './numbers';
 
 const NEAR = 3;
 
 export function matchMaritalStatus(tokens: readonly Token[], lexicon: Lexicon): MaritalStatus[] {
-  // "not married" must not also count as "married", so the more specific classes mask their words first.
+  // "not married" must not also count as "married", and "husband left me" must never read as widowed,
+  // so the more specific classes mask their words first (D52).
   let remaining: Token[] = [...tokens];
   const found: MaritalStatus[] = [];
-  for (const status of ['single', 'widowed', 'married'] as const satisfies readonly MaritalStatus[]) {
+  for (const status of ['separated', 'divorced', 'single', 'widowed', 'married'] as const satisfies readonly MaritalStatus[]) {
     const spans = findPhrases(remaining, lexicon.maritalStatus[status]);
     if (spans.length > 0) found.push(status);
     remaining = maskSpans(remaining, spans);
@@ -59,27 +62,37 @@ function numberAfter(numbers: readonly NumberSpan[], spans: readonly Span[]): nu
   return undefined;
 }
 
-function extractAge(tokens: readonly Token[], numbers: readonly NumberSpan[], lexicon: Lexicon): number | undefined {
+function extractAge(tokens: readonly Token[], allNumbers: readonly NumberSpan[], lexicon: Lexicon): number | undefined {
+  // Her husband's or son's age, or "2 years ago", is never her age (D52).
+  const numbers = numbersAboutHer(tokens, allNumbers, lexicon);
   const age = numberBefore(numbers, findPhrases(tokens, lexicon.groups.ageBefore)) ?? numberAfter(numbers, findPhrases(tokens, lexicon.groups.ageAfter));
-  return age !== undefined && Number.isInteger(age) && age <= 120 ? age : undefined;
+  return age !== undefined && isHerAge(age) ? age : undefined;
 }
 
 function extractChildren(tokens: readonly Token[], numbers: readonly NumberSpan[], lexicon: Lexicon): ExtractedFacts['children'] {
   if (containsPhrase(tokens, lexicon.groups.none)) return { count: 0, ages: [] };
+  // "Twins" next to other children makes a count easy to mis-hear: leave it to the direct question (D60).
+  if (containsPhrase(tokens, lexicon.groups.twins)) return undefined;
   const count = numberBefore(numbers, findPhrases(tokens, lexicon.groups.children));
   // Ages are left empty on purpose: the direct question collects them (D17).
   return count !== undefined && Number.isInteger(count) && count <= MAX_CHILDREN ? { count, ages: [] } : undefined;
 }
 
 function extractIncome(tokens: readonly Token[], numbers: readonly NumberSpan[], lexicon: Lexicon): number | undefined {
+  // "200 a day" / "rojuku 200" is not a monthly figure: that number is never heard as income (D42).
+  // Only a number right next to the day/week/year word is dropped, so "45 years old" still leaves "8000 rupees".
+  const periods = findPhrases(tokens, lexicon.groups.notMonthly);
+  const monthly = numbers.filter((n) => !periods.some((p) => (p.start >= n.end && p.start - n.end <= 2) || (p.end <= n.start && n.start - p.end <= 1)));
   const income =
-    numberBefore(numbers, findPhrases(tokens, lexicon.groups.currency)) ?? numberNear(numbers, findPhrases(tokens, lexicon.groups.income));
+    numberBefore(monthly, findPhrases(tokens, lexicon.groups.currency)) ?? numberNear(monthly, findPhrases(tokens, lexicon.groups.income));
   return income !== undefined && Number.isInteger(income) ? income : undefined;
 }
 
 function extractLand(tokens: readonly Token[], numbers: readonly NumberSpan[], lexicon: Lexicon): number | undefined {
   if (containsPhrase(tokens, lexicon.groups.noLand)) return 0;
-  return numberBefore(numbers, findPhrases(tokens, lexicon.groups.landUnits));
+  // Leased land is not hers: leave it unheard and let her answer the land question (D52).
+  if (containsPhrase(tokens, lexicon.groups.leasedLand)) return undefined;
+  return landAcresFrom(tokens, numbers, lexicon) ?? undefined;
 }
 
 function extractOccupation(tokens: readonly Token[], lexicon: Lexicon): string | undefined {

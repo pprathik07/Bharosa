@@ -27,9 +27,10 @@ export const FACT_KEYS: readonly FactKey[] = [
   'occupation',
 ];
 
-export type MaritalStatus = 'widowed' | 'married' | 'single';
+// 'single' means never married. Separated and divorced are their own values: never widowed (D52).
+export type MaritalStatus = 'widowed' | 'married' | 'separated' | 'divorced' | 'single';
 
-export const MARITAL_STATUSES: readonly MaritalStatus[] = ['widowed', 'married', 'single'];
+export const MARITAL_STATUSES: readonly MaritalStatus[] = ['widowed', 'married', 'separated', 'divorced', 'single'];
 
 export interface Children {
   count: number;

@@ -7,7 +7,7 @@
 import { SimulatedInput } from '../adapters/simulatedInput';
 import type { Effect } from '../conversation/effects';
 import type { SessionEvent } from '../conversation/events';
-import type { MachineContext } from '../conversation/machine';
+import type { MachineContext, Transition } from '../conversation/machine';
 import { reduce } from '../conversation/machine';
 import { phrase } from '../conversation/phrases';
 import type { SessionState } from '../conversation/state';
@@ -22,9 +22,11 @@ export interface Run {
   turns: Effect[][];
 }
 
-export function machineContext(): MachineContext {
+export type Channel = MachineContext['channel'];
+
+export function machineContext(channel: Channel = 'web'): MachineContext {
   const { schemes, lexicon } = caseContext();
-  return { schemes, lexicon, extractor: new RuleBasedExtractor(lexicon), phrase };
+  return { schemes, lexicon, extractor: new RuleBasedExtractor(lexicon), phrase, channel };
 }
 
 export function typed(text: string): SessionEvent {
@@ -35,41 +37,70 @@ export function spoken(text: string, confidence: number | null = 0.9): SessionEv
   return { type: 'USER_TRANSCRIPT', transcript: { text, confidence, lang: null, channel: 'speech' } };
 }
 
-export function play(events: readonly SessionEvent[], start: SessionState = initialState('en')): Run {
-  const ctx = machineContext();
-  let state = start;
-  const turns: Effect[][] = [];
-  for (const event of events) {
-    const next = reduce(state, event, ctx);
-    state = next.state;
-    turns.push(next.effects);
+/**
+ * One channel's way to play scripted sessions. It keeps every state the script reached, so the same
+ * case can be played on the web and on the call and compared step by step (D56, D64).
+ */
+export class SessionKit {
+  readonly ctx: MachineContext;
+  readonly reached: SessionState[] = [];
+
+  constructor(readonly channel: Channel = 'web') {
+    this.ctx = machineContext(channel);
   }
-  return { state, turns };
+
+  step(state: SessionState, event: SessionEvent): Transition {
+    const next = reduce(state, event, this.ctx);
+    this.reached.push(next.state);
+    return next;
+  }
+
+  play(events: readonly SessionEvent[], start: SessionState = initialState('en')): Run {
+    let state = start;
+    const turns: Effect[][] = [];
+    for (const event of events) {
+      const next = this.step(state, event);
+      state = next.state;
+      turns.push(next.effects);
+    }
+    return { state, turns };
+  }
+
+  startedWith(...texts: string[]): Run {
+    return this.play([{ type: 'SESSION_START' }, ...texts.map(typed)]);
+  }
+
+  /** Drives the machine through the SpeechInput port, the same path the browser microphone uses. */
+  throughInput(texts: readonly string[], inputChannel: Transcript['channel']): Run {
+    const input = new SimulatedInput();
+    let state = initialState('en');
+    const turns: Effect[][] = [];
+    const apply = (event: SessionEvent): void => {
+      const next = this.step(state, event);
+      state = next.state;
+      turns.push(next.effects);
+    };
+    input.onTranscript((transcript) => {
+      apply({ type: 'USER_TRANSCRIPT', transcript });
+    });
+    apply({ type: 'SESSION_START' });
+    input.start('en');
+    for (const text of texts) input.say(text, inputChannel === 'speech' ? 0.9 : null, inputChannel);
+    input.stop();
+    return { state, turns };
+  }
+}
+
+export function play(events: readonly SessionEvent[], start: SessionState = initialState('en')): Run {
+  return new SessionKit().play(events, start);
 }
 
 export function startedWith(...texts: string[]): Run {
-  return play([{ type: 'SESSION_START' }, ...texts.map(typed)]);
+  return new SessionKit().startedWith(...texts);
 }
 
-/** Drives the machine through the SpeechInput port, the same path the browser microphone uses. */
 export function playThroughSimulatedInput(texts: readonly string[], channel: Transcript['channel']): Run {
-  const ctx = machineContext();
-  const input = new SimulatedInput();
-  let state = initialState('en');
-  const turns: Effect[][] = [];
-  const apply = (event: SessionEvent): void => {
-    const next = reduce(state, event, ctx);
-    state = next.state;
-    turns.push(next.effects);
-  };
-  input.onTranscript((transcript) => {
-    apply({ type: 'USER_TRANSCRIPT', transcript });
-  });
-  apply({ type: 'SESSION_START' });
-  input.start('en');
-  for (const text of texts) input.say(text, channel === 'speech' ? 0.9 : null, channel);
-  input.stop();
-  return { state, turns };
+  return new SessionKit().throughInput(texts, channel);
 }
 
 export function spokenKeys(effects: readonly Effect[]): string[] {

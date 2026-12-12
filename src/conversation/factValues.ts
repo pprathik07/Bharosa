@@ -106,7 +106,7 @@ export function displayValue(entry: FactEntry, lang: Lang, phrase: PhraseFn): st
     case 'age':
       return String(entry.value);
     case 'landAcres':
-      return phrase('value_land', lang, { acres: entry.value }).text;
+      return phrase(entry.value === 1 ? 'value_land_one' : 'value_land', lang, { acres: entry.value }).text;
     case 'monthlyIncome':
       // Digits with Indian grouping (6,000; 1,50,000): numbers are always shown as digits (D20).
       return phrase('value_income', lang, { amount: INDIAN_GROUPING.format(entry.value) }).text;
@@ -117,7 +117,7 @@ export function displayValue(entry: FactEntry, lang: Lang, phrase: PhraseFn): st
     case 'children': {
       const { count, ages } = entry.value;
       return count > 0 && ages.length === count
-        ? phrase('value_children', lang, { count, ages: ages.join(', ') }).text
+        ? phrase(count === 1 ? 'value_children_one' : 'value_children', lang, { count, ages: ages.join(', ') }).text
         : phrase('value_children_count', lang, { count }).text;
     }
     case 'occupation':

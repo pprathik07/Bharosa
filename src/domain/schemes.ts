@@ -46,7 +46,7 @@ const ConditionSchema = z.discriminatedUnion('fact', [
   z.object({ fact: z.literal('monthlyIncome'), op: NumberOp, value: z.number().int().min(0) }).strict(),
   z.object({ fact: z.literal('rationCard'), op: EqualityOp, value: z.boolean() }).strict(),
   z.object({ fact: z.literal('hasChildUnder18'), op: EqualityOp, value: z.boolean() }).strict(),
-  z.object({ fact: z.literal('maritalStatus'), op: EqualityOp, value: z.enum(['widowed', 'married', 'single']) }).strict(),
+  z.object({ fact: z.literal('maritalStatus'), op: EqualityOp, value: z.enum(['widowed', 'married', 'separated', 'divorced', 'single']) }).strict(),
 ]);
 
 type Provenance = { status: 'SAMPLE' | 'VERIFIED'; sourceUrl: string; date: string | null; dateField: string };

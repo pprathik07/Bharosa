@@ -35,13 +35,17 @@ export interface DemoStep {
   confidence?: number;
 }
 
-export type DemoPathId = 'happy' | 'missing' | 'failed' | 'correction' | 'selfcorrect' | 'lowconf' | 'hindi' | 'hinglish' | 'offtopic';
+export type DemoPathId = 'happy' | 'missing' | 'failed' | 'correction' | 'selfcorrect' | 'readback' | 'lowconf' | 'hindi' | 'hinglish' | 'offtopic';
 
 export interface DemoPath {
   id: DemoPathId;
   label: PhraseKey;
   steps: Readonly<Record<'te' | 'en', readonly DemoStep[]>>;
 }
+
+// After the last question Bharosa reads back what it noted (D45); this moves on without a change.
+const TE_GO_AHEAD: DemoStep = { text: 'ముందుకు వెళ్ళండి' };
+const EN_GO_AHEAD: DemoStep = { text: 'go ahead' };
 
 const TE_SAMPLE: DemoStep = { text: 'మా ఆయన చనిపోయి ఏడాది అయింది, ఇద్దరు పిల్లలు, ఇళ్లలో పని చేస్తాను' };
 const EN_SAMPLE: DemoStep = { text: "My husband passed away last year, I have two children, I work in people's homes" };
@@ -55,9 +59,15 @@ function answers(lang: 'te' | 'en', income: string, children?: string): DemoStep
       { text: 'భూమి లేదు' },
       { text: income },
       { text: 'నా దగ్గర రేషన్ కార్డు ఉంది' },
+      TE_GO_AHEAD,
     ];
   }
-  return [{ text: '35' }, { text: 'widowed' }, { text: children ?? 'two children, 10 and 7' }, { text: 'no land' }, { text: income }, { text: 'I have a ration card' }];
+  return [{ text: '35' }, { text: 'widowed' }, { text: children ?? 'two children, 10 and 7' }, { text: 'no land' }, { text: income }, { text: 'I have a ration card' }, EN_GO_AHEAD];
+}
+
+/** The six answers without the read-back step, for a path that corrects a value at the read-back. */
+function answersBeforeReadback(lang: 'te' | 'en', income: string): DemoStep[] {
+  return answers(lang, income).slice(0, -1);
 }
 
 const HINDI: readonly DemoStep[] = [
@@ -68,6 +78,7 @@ const HINDI: readonly DemoStep[] = [
   { text: 'कोई ज़मीन नहीं' },
   { text: 'आठ हजार' },
   { text: 'मेरे पास राशन कार्ड है' },
+  { text: 'आगे बढ़ो' },
   { text: 'हाँ' },
 ];
 
@@ -80,6 +91,7 @@ const HINGLISH: readonly DemoStep[] = [
   { text: 'zameen nahi' },
   { text: 'aath hazaar rupaye' },
   { text: 'haan, ration card hai' },
+  { text: 'aage badho' },
   { text: 'haan' },
 ];
 
@@ -127,6 +139,7 @@ export const DEMO_PATHS: readonly DemoPath[] = [
         { text: 'ఆరు వేలు' },
         { text: 'వయసు తప్పు, ముప్పై ఐదు' },
         { text: 'నా దగ్గర రేషన్ కార్డు ఉంది' },
+        TE_GO_AHEAD,
         { text: 'అవును' },
       ],
       en: [
@@ -138,8 +151,17 @@ export const DEMO_PATHS: readonly DemoPath[] = [
         { text: '6000' },
         { text: 'actually, change my age to 35' },
         { text: 'I have a ration card' },
+        EN_GO_AHEAD,
         { text: 'yes' },
       ],
+    },
+  },
+  {
+    id: 'readback',
+    label: 'demo_readback',
+    steps: {
+      te: [TE_SAMPLE, ...answersBeforeReadback('te', 'ఆరు వేలు'), { text: 'వయసు నలభై' }, TE_GO_AHEAD, { text: 'అవును' }],
+      en: [EN_SAMPLE, ...answersBeforeReadback('en', '6000'), { text: 'age 40' }, EN_GO_AHEAD, { text: 'yes' }],
     },
   },
   {

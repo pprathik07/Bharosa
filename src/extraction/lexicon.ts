@@ -45,6 +45,23 @@ const LexiconFileSchema = z
     notMonthly: PhraseListSchema,
     noIncome: PhraseListSchema,
     oneChild: PhraseListSchema,
+    proceed: PhraseListSchema,
+    documents: PhraseListSchema,
+    why: PhraseListSchema,
+    relatives: PhraseListSchema,
+    timeAgo: PhraseListSchema,
+    twins: PhraseListSchema,
+    months: PhraseListSchema,
+    grandchildren: PhraseListSchema,
+    childSingular: PhraseListSchema,
+    /** "one is 20", "the other one": a "one" that points at a child, never a count or an age (D77). */
+    childEach: PhraseListSchema,
+    guntaUnits: PhraseListSchema,
+    bornIn: PhraseListSchema,
+    notRationCard: PhraseListSchema,
+    leasedLand: PhraseListSchema,
+    switchCues: PhraseListSchema,
+    abilityCues: PhraseListSchema,
     factNames: z
       .object({
         age: PhraseListSchema,
@@ -55,7 +72,10 @@ const LexiconFileSchema = z
         rationCard: PhraseListSchema,
       })
       .strict(),
-    maritalStatus: z.object({ widowed: PhraseListSchema, married: PhraseListSchema, single: PhraseListSchema }).strict(),
+    languageNames: z.object({ te: PhraseListSchema, hi: PhraseListSchema, en: PhraseListSchema }).strict(),
+    maritalStatus: z
+      .object({ widowed: PhraseListSchema, married: PhraseListSchema, separated: PhraseListSchema, divorced: PhraseListSchema, single: PhraseListSchema })
+      .strict(),
     rationCard: z.object({ has: PhraseListSchema, hasNot: PhraseListSchema }).strict(),
     occupation: z.record(z.string().regex(/^[a-z_]+$/), PhraseListSchema),
     numbers: z
@@ -95,6 +115,22 @@ export const PHRASE_GROUPS = [
   'notMonthly',
   'noIncome',
   'oneChild',
+  'proceed',
+  'documents',
+  'why',
+  'relatives',
+  'timeAgo',
+  'twins',
+  'months',
+  'grandchildren',
+  'childSingular',
+  'childEach',
+  'guntaUnits',
+  'bornIn',
+  'notRationCard',
+  'leasedLand',
+  'switchCues',
+  'abilityCues',
 ] as const;
 
 export type PhraseGroup = (typeof PHRASE_GROUPS)[number];
@@ -112,6 +148,8 @@ export interface Lexicon {
   langs: readonly Lang[];
   groups: { readonly [G in PhraseGroup]: readonly Phrase[] };
   maritalStatus: { readonly [M in MaritalStatus]: readonly Phrase[] };
+  /** The names of each language, in any script, for an explicit switch ("in Telugu", "Hindi mein") (D58). */
+  languageNames: { readonly [L in Lang]: readonly Phrase[] };
   rationCard: { has: readonly Phrase[]; hasNot: readonly Phrase[] };
   occupation: ReadonlyMap<string, readonly Phrase[]>;
   /** Words that name a fact, used when she revises an earlier answer ("change my age to 40"). */
@@ -211,9 +249,12 @@ export function loadLexicon(files: readonly { fileName: string; raw: unknown }[]
   return {
     langs: parsed.map((f) => f.data.lang),
     groups,
+    languageNames: { te: collect((f) => f.languageNames.te), hi: collect((f) => f.languageNames.hi), en: collect((f) => f.languageNames.en) },
     maritalStatus: {
       widowed: collect((f) => f.maritalStatus.widowed),
       married: collect((f) => f.maritalStatus.married),
+      separated: collect((f) => f.maritalStatus.separated),
+      divorced: collect((f) => f.maritalStatus.divorced),
       single: collect((f) => f.maritalStatus.single),
     },
     rationCard: { has: collect((f) => f.rationCard.has), hasNot: collect((f) => f.rationCard.hasNot) },

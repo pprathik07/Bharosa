@@ -31,7 +31,12 @@
     "right"
   ],
   "optOut": [
-    "stop"
+    "stop",
+    "goodbye",
+    "bye",
+    "cut the call",
+    "end the call",
+    "end call"
   ],
   "negation": [
     "don't",
@@ -73,7 +78,9 @@
     "sons",
     "son",
     "daughters",
-    "daughter"
+    "daughter",
+    "baby",
+    "babies"
   ],
   "schemeKeywords": [
     "pension",
@@ -116,120 +123,6 @@
     "acres",
     "acre"
   ],
-  "maritalStatus": {
-    "widowed": [
-      "widow",
-      "widowed",
-      "widower",
-      "husband passed away",
-      "husband died",
-      "husband is no more",
-      "wife passed away",
-      "wife died"
-    ],
-    "married": [
-      "married"
-    ],
-    "single": [
-      "single",
-      "unmarried",
-      "not married",
-      "never married"
-    ]
-  },
-  "rationCard": {
-    "has": [
-      "i have a ration card",
-      "have a ration card",
-      "have ration card",
-      "i have one",
-      "i have it",
-      "got a ration card",
-      "have a card",
-      "yes i have",
-      "yes i do",
-      "we have one",
-      "we have a ration card"
-    ],
-    "hasNot": [
-      "don't have",
-      "dont have",
-      "do not have",
-      "no ration card",
-      "haven't got",
-      "no card",
-      "not have",
-      "no i do not",
-      "no i don't",
-      "we don't have"
-    ]
-  },
-  "occupation": {
-    "domestic_work": [
-      "work in people's homes",
-      "housework",
-      "domestic work",
-      "maid",
-      "house help"
-    ],
-    "farming": [
-      "farmer",
-      "farming",
-      "agriculture",
-      "farm work"
-    ],
-    "daily_wage": [
-      "daily wage",
-      "daily wages",
-      "labour",
-      "labor",
-      "coolie"
-    ],
-    "tailoring": [
-      "tailor",
-      "tailoring"
-    ]
-  },
-  "numbers": {
-    "units": {
-      "zero": 0,
-      "one": 1,
-      "two": 2,
-      "three": 3,
-      "four": 4,
-      "five": 5,
-      "six": 6,
-      "seven": 7,
-      "eight": 8,
-      "nine": 9,
-      "ten": 10,
-      "eleven": 11,
-      "twelve": 12,
-      "thirteen": 13,
-      "fourteen": 14,
-      "fifteen": 15,
-      "sixteen": 16,
-      "seventeen": 17,
-      "eighteen": 18,
-      "nineteen": 19,
-      "twenty": 20,
-      "thirty": 30,
-      "forty": 40,
-      "fifty": 50,
-      "sixty": 60,
-      "seventy": 70,
-      "eighty": 80,
-      "ninety": 90
-    },
-    "multipliers": {
-      "hundred": 100,
-      "thousand": 1000,
-      "k": 1000,
-      "lakh": 100000,
-      "lakhs": 100000,
-      "lac": 100000
-    }
-  },
   "fillers": [
     "um",
     "umm",
@@ -300,8 +193,332 @@
     "my son",
     "my daughter",
     "only child",
-    "only one child"
+    "only one child",
+    "a baby",
+    "one baby",
+    "my baby"
   ],
+  "proceed": [
+    "go ahead",
+    "go on",
+    "continue",
+    "next",
+    "check",
+    "check now",
+    "all good",
+    "all is right",
+    "that is right",
+    "that's right",
+    "everything is right",
+    "fine"
+  ],
+  "documents": [
+    "documents",
+    "document",
+    "papers",
+    "what documents",
+    "which documents",
+    "office",
+    "which office",
+    "where do i go",
+    "where to go",
+    "where should i go"
+  ],
+  "why": [
+    "why",
+    "why not",
+    "reason",
+    "what is the reason"
+  ],
+  "relatives": [
+    "husband",
+    "husband's",
+    "wife",
+    "son",
+    "son's",
+    "daughter",
+    "daughter's",
+    "mother",
+    "father",
+    "mother-in-law",
+    "father-in-law",
+    "mother in law",
+    "father in law",
+    "brother",
+    "sister",
+    "grandson",
+    "granddaughter",
+    "neighbour",
+    "neighbor",
+    "he",
+    "she"
+  ],
+  "timeAgo": [
+    "ago",
+    "back",
+    "years ago",
+    "year ago",
+    "months ago"
+  ],
+  "twins": [
+    "twins",
+    "twin"
+  ],
+  "months": [
+    "months",
+    "month",
+    "months old",
+    "month old"
+  ],
+  "grandchildren": [
+    "grandchildren",
+    "grandchild",
+    "grandson",
+    "grandsons",
+    "granddaughter",
+    "granddaughters",
+    "grandkids"
+  ],
+  "childSingular": [
+    "child",
+    "kid",
+    "son",
+    "daughter",
+    "boy",
+    "girl",
+    "baby"
+  ],
+  "childEach": [
+    "one is",
+    "one more is",
+    "one more",
+    "1 is",
+    "1 more",
+    "the other one",
+    "other one",
+    "another one",
+    "one of them",
+    "1 of them",
+    "the first one",
+    "the second one",
+    "the elder one",
+    "the older one",
+    "the younger one"
+  ],
+  "guntaUnits": [
+    "guntas",
+    "gunta",
+    "guntha",
+    "gunthas"
+  ],
+  "bornIn": [
+    "born in",
+    "born",
+    "birth year",
+    "year of birth"
+  ],
+  "notRationCard": [
+    "aarogyasri",
+    "arogyasri",
+    "aadhaar",
+    "aadhar",
+    "adhar",
+    "voter id",
+    "pan card",
+    "job card",
+    "health card"
+  ],
+  "leasedLand": [
+    "lease",
+    "on lease",
+    "leased",
+    "rented land",
+    "on rent",
+    "tenant",
+    "tenant farmer",
+    "not mine",
+    "not my land",
+    "someone else's land",
+    "owner's land"
+  ],
+  "switchCues": [
+    "speak",
+    "talk",
+    "in",
+    "switch",
+    "change",
+    "language",
+    "please",
+    "can you"
+  ],
+  "abilityCues": [
+    "i can speak",
+    "i know",
+    "i understand",
+    "i speak",
+    "i can understand"
+  ],
+  "maritalStatus": {
+    "widowed": [
+      "widow",
+      "widowed",
+      "widower",
+      "husband passed away",
+      "husband died",
+      "husband is no more",
+      "wife passed away",
+      "wife died"
+    ],
+    "married": [
+      "married"
+    ],
+    "single": [
+      "single",
+      "unmarried",
+      "not married",
+      "never married"
+    ],
+    "separated": [
+      "separated",
+      "husband left me",
+      "husband left",
+      "he left me",
+      "left me",
+      "deserted",
+      "abandoned",
+      "living separately",
+      "live separately",
+      "staying separately",
+      "living apart"
+    ],
+    "divorced": [
+      "divorced",
+      "divorce",
+      "divorcee"
+    ]
+  },
+  "languageNames": {
+    "te": [
+      "telugu"
+    ],
+    "hi": [
+      "hindi"
+    ],
+    "en": [
+      "english"
+    ]
+  },
+  "rationCard": {
+    "has": [
+      "i have a ration card",
+      "have a ration card",
+      "have ration card",
+      "i have one",
+      "i have it",
+      "i do have",
+      "do have",
+      "got a ration card",
+      "have a card",
+      "yes i have",
+      "yes i do",
+      "we have one",
+      "we have a ration card",
+      "white card",
+      "white ration card",
+      "food security card",
+      "fsc",
+      "antyodaya",
+      "antyodaya card",
+      "aay card",
+      "pink card",
+      "pink ration card"
+    ],
+    "hasNot": [
+      "don't have",
+      "dont have",
+      "do not have",
+      "no ration card",
+      "haven't got",
+      "no card",
+      "not have",
+      "no i do not",
+      "no i don't",
+      "we don't have",
+      "applied",
+      "applied but not received",
+      "not received",
+      "not yet received",
+      "still waiting for the card"
+    ]
+  },
+  "occupation": {
+    "domestic_work": [
+      "work in people's homes",
+      "housework",
+      "domestic work",
+      "maid",
+      "house help"
+    ],
+    "farming": [
+      "farmer",
+      "farming",
+      "agriculture",
+      "farm work"
+    ],
+    "daily_wage": [
+      "daily wage",
+      "daily wages",
+      "labour",
+      "labor",
+      "coolie"
+    ],
+    "tailoring": [
+      "tailor",
+      "tailoring"
+    ]
+  },
+  "numbers": {
+    "units": {
+      "zero": 0,
+      "one": 1,
+      "two": 2,
+      "three": 3,
+      "four": 4,
+      "five": 5,
+      "six": 6,
+      "seven": 7,
+      "eight": 8,
+      "nine": 9,
+      "ten": 10,
+      "eleven": 11,
+      "twelve": 12,
+      "thirteen": 13,
+      "fourteen": 14,
+      "fifteen": 15,
+      "sixteen": 16,
+      "seventeen": 17,
+      "eighteen": 18,
+      "nineteen": 19,
+      "twenty": 20,
+      "thirty": 30,
+      "forty": 40,
+      "fifty": 50,
+      "sixty": 60,
+      "seventy": 70,
+      "eighty": 80,
+      "ninety": 90
+    },
+    "multipliers": {
+      "hundred": 100,
+      "thousand": 1000,
+      "k": 1000,
+      "lakh": 100000,
+      "lakhs": 100000,
+      "lac": 100000,
+      "crore": 10000000,
+      "crores": 10000000
+    }
+  },
   "factNames": {
     "age": [
       "age",
