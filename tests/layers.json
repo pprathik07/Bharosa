@@ -32,6 +32,14 @@
     }
   },
   "dataImporters": ["app", "testpage", "testcases"],
+  "outsideSrc": {
+    "server/turn": {
+      "mayImport": ["domain", "extraction", "conversation", "i18n", "ports"],
+      "packages": ["zod", "node:*"],
+      "mayImportFiles": ["server/envFile.ts"],
+      "data": true
+    }
+  },
   "domGlobals": [
     "window",
     "document",

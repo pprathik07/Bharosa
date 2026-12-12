@@ -39,7 +39,7 @@ describe('answer chips confirm by value', () => {
 });
 
 describe('SMS offer chips', () => {
-  const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
+  const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard, A.readbackOk).state;
   const ctx = machineContext();
 
   for (const lang of ['en', 'te'] as const) {
@@ -58,7 +58,7 @@ describe('SMS offer chips', () => {
 
 describe('rule trace on result cards', () => {
   it('shows what she said for each rule, and nothing for an unanswered one', () => {
-    const run = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard);
+    const run = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard, A.readbackOk);
     const ctx = machineContext();
     const [widow] = resultCards(run.state.results ?? [], ctx.schemes, run.state.facts, 'en', phrase);
     expect(widow?.outcome).toBe('MAY_QUALIFY');

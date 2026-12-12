@@ -99,7 +99,7 @@ describe('loadSchemes rejects bad data, naming file and field', () => {
     ['age', 'eighteen'],
     ['monthlyIncome', true],
     ['rationCard', 'no'],
-    ['maritalStatus', 'divorced'],
+    ['maritalStatus', 'engaged'],
     ['hasChildUnder18', 1],
   ])('condition value type must match fact %s', (fact, value) => {
     const s = validScheme();

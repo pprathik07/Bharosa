@@ -26,7 +26,7 @@ describe('REOPEN_FACT ("Say again" / tap a fact to change it)', () => {
   });
 
   it('after results: re-asks, then re-evaluates with the new answer', () => {
-    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
+    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard, A.readbackOk).state;
     expect(offering.results?.[0]?.outcome).toBe('QUALIFIES');
     const run = play([{ type: 'REOPEN_FACT', fact: 'monthlyIncome' }, typed(A.monthlyIncomeHigh)], offering);
     expect(run.state.results?.[0]).toMatchObject({ outcome: 'DOES_NOT_QUALIFY', failedRuleIds: ['R3'] });

@@ -57,9 +57,9 @@ describe('promised in the brief', () => {
   });
 
   it('a call counts towards "found at least one scheme" only when something Qualifies', () => {
-    const qualifies = startedWith(...[caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard]);
+    const qualifies = startedWith(...[caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard, A.readbackOk]);
     expect(foundAScheme(resultCards(qualifies.state.results ?? [], ctx.schemes, qualifies.state.facts, 'en', phrase))).toBe(true);
-    const old = startedWith('I am married', '70', 'married', 'no children', '5 acres', '90000', A.rationCard);
+    const old = startedWith('I am married', '70', 'married', 'no children', '5 acres', '90000', A.rationCard, A.readbackOk);
     expect(old.state.results?.every((r) => r.outcome !== 'QUALIFIES')).toBe(true);
     expect(foundAScheme(resultCards(old.state.results ?? [], ctx.schemes, old.state.facts, 'en', phrase))).toBe(false);
   });

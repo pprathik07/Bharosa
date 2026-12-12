@@ -41,16 +41,16 @@ describe('phrase bank', () => {
     }
   });
 
-  it('Hindi lines are in Devanagari (only product names, placeholders, AI, SMS, API and Enter may be Latin)', () => {
-    const allowed = /\{\w+\}|\b(AI|SMS|API|Enter|Chrome|Google|Microsoft|Edge)\b|\/tests/g;
+  it('Hindi lines are in Devanagari (only product names, placeholders, AI, SMS, API, Enter and LiveKit may be Latin)', () => {
+    const allowed = /\{\w+\}|\b(AI|SMS|API|Enter|Chrome|Google|Microsoft|Edge|LiveKit)\b|\/tests/g;
     for (const key of PHRASE_KEYS) {
       expect(HI[key].replace(allowed, '').match(/[A-Za-z]/g), `hi.${key}`).toBeNull();
     }
   });
 
-  it('Telugu lines are in Telugu script (only rule IDs, digits, placeholders and AI may be Latin)', () => {
+  it('Telugu lines are in Telugu script (only rule IDs, digits, placeholders, AI and LiveKit may be Latin)', () => {
     for (const key of PHRASE_KEYS) {
-      const latin = TE[key].replace(/\{\w+\}/g, '').replace(/\bAI\b/g, '').match(/[A-Za-z]/g);
+      const latin = TE[key].replace(/\{\w+\}/g, '').replace(/\b(AI|LiveKit)\b/g, '').match(/[A-Za-z]/g);
       expect(latin, `te.${key}`).toBeNull();
     }
   });

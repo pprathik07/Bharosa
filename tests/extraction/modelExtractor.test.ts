@@ -20,12 +20,12 @@ const NULL_FACTS = { age: null, maritalStatus: null, childrenCount: null, childA
 const signal = (): AbortSignal => AbortSignal.timeout(1000);
 
 describe('provider choice', () => {
-  it('no key means basic mode; Gemini wins over Claude; MODEL_NAME overrides', () => {
+  it('no key means basic mode; Gemini is the only provider; MODEL_NAME overrides (D59)', () => {
     expect(chooseProvider({})).toBeNull();
     expect(chooseProvider({ GEMINI_API_KEY: '  ' })).toBeNull();
-    expect(chooseProvider({ GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a' })?.name).toBe('gemini');
+    expect(chooseProvider({ ANTHROPIC_API_KEY: 'a' })).toBeNull();
     expect(chooseProvider({ GEMINI_API_KEY: 'g' })?.config.model).toBe(GEMINI_DEFAULT_MODEL);
-    expect(chooseProvider({ ANTHROPIC_API_KEY: 'a', MODEL_NAME: 'm' })).toMatchObject({ name: 'claude', config: { model: 'm' } });
+    expect(chooseProvider({ GEMINI_API_KEY: 'g', MODEL_NAME: 'm' })).toMatchObject({ name: 'gemini', config: { model: 'm' } });
   });
 });
 
@@ -37,7 +37,7 @@ describe('strict validation of model output', () => {
 
   it('rejects out-of-range, unknown labels and extra keys', () => {
     expect(toExtraction({ schemeKeywordFound: false, facts: { ...NULL_FACTS, age: 300 } }, 'en')).toBeNull();
-    expect(toExtraction({ schemeKeywordFound: false, facts: { ...NULL_FACTS, maritalStatus: 'divorced' } }, 'en')).toBeNull();
+    expect(toExtraction({ schemeKeywordFound: false, facts: { ...NULL_FACTS, maritalStatus: 'engaged' } }, 'en')).toBeNull();
     expect(toExtraction({ schemeKeywordFound: false, facts: { ...NULL_FACTS, occupation: 'Rich Person!' } }, 'en')).toBeNull();
     expect(toExtraction({ facts: {} }, 'en')).toBeNull();
     expect(toExtraction('nope', 'en')).toBeNull();

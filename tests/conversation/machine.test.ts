@@ -21,11 +21,13 @@ const SAMPLE = caseInputs.sampleSentence;
 const ctx = machineContext();
 
 function reachedStates(): Record<StateName, SessionState> {
-  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
+  const readingBack = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
+  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard, A.readbackOk).state;
   return {
     GREETING: initialState('en'),
     DESCRIBE: startedWith().state,
     CONFIRM_FACT: startedWith(SAMPLE).state,
+    READBACK: readingBack,
     RESULTS: { ...offering, state: 'RESULTS' },
     SMS_OFFER: offering,
     SMS_PREVIEW: { ...offering, state: 'SMS_PREVIEW' },
@@ -45,6 +47,7 @@ const EVENTS: Record<string, SessionEvent> = {
   notAllowed: { type: 'USER_ERROR', error: { kind: 'not_allowed' } },
   unsupported: { type: 'USER_ERROR', error: { kind: 'unsupported' } },
   reopenAge: { type: 'REOPEN_FACT', fact: 'age' },
+  noReply: { type: 'NO_REPLY' },
 };
 
 describe('every state reacts to every event', () => {
@@ -84,8 +87,9 @@ describe('global guards', () => {
     expect(next.state.consecutiveFailures).toBe(0);
   });
 
-  it('logs a language change and replies in the new language', () => {
-    const next = reduce(startedWith(SAMPLE).state, typed('ముప్పై ఐదు'), ctx);
+  it('one short answer in another script does not switch; an explicit request does (D58)', () => {
+    expect(reduce(startedWith(SAMPLE).state, typed('ముప్పై ఐదు'), ctx).state.lang).toBe('en');
+    const next = reduce(startedWith(SAMPLE).state, typed('తెలుగులో మాట్లాడండి'), ctx);
     expect(allEffects({ state: next.state, turns: [next.effects] })).toContainEqual({ type: 'LOG', event: { type: 'language', lang: 'te' } });
     expect(next.state.lang).toBe('te');
     const ask = next.effects.find((e) => e.type === 'SPEAK');
@@ -140,24 +144,24 @@ describe('confirmation', () => {
   });
 
   it('re-asks a missing fact only once (D18)', () => {
-    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard, A.dontKnow);
+    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard, A.readbackOk, A.dontKnow);
     expect(run.state.askedMissing).toEqual(['monthlyIncome']);
     expect(run.state.state).toBe('SMS_OFFER');
     expect(run.state.results?.[0]?.outcome).toBe('MAY_QUALIFY');
   });
 
   it('a late answer to ask_missing updates the results', () => {
-    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard, A.monthlyIncome);
+    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.dontKnow, A.rationCard, A.readbackOk, A.monthlyIncome);
     expect(run.state.results?.[0]?.outcome).toBe('QUALIFIES');
     expect(run.state.state).toBe('SMS_OFFER');
   });
 });
 
 describe('results and SMS offer', () => {
-  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
+  const offering = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard, A.readbackOk).state;
 
   it('speaks one short summary (the cards carry every verdict and rule), then the offer', () => {
-    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard);
+    const run = startedWith(SAMPLE, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard, A.readbackOk);
     const last = run.turns.at(-1) ?? [];
     expect(spokenKeys(last)).toEqual(['results_summary', 'sms_offer']);
     const cards = last.flatMap((e) => (e.type === 'SHOW_RESULTS' ? e.cards : []));

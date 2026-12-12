@@ -134,7 +134,7 @@ describe('revising an earlier answer by voice', () => {
   });
 
   it('after the results, a revision re-checks every scheme', () => {
-    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
+    const offering = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard, A.readbackOk).state;
     const next = reduce(offering, typed('actually, my income is 12000'), ctx);
     expect(next.state.results?.[0]).toMatchObject({ schemeId: 'widow_pension', outcome: 'DOES_NOT_QUALIFY', failedRuleIds: ['R3'] });
     expect(spokenKeys(next.effects)[0]).toBe('revised_ack');

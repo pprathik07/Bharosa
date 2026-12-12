@@ -46,6 +46,7 @@ describe('a full Hindi call', () => {
         typed('कोई ज़मीन नहीं'),
         typed('आठ हजार'),
         typed('राशन कार्ड नहीं है'),
+        typed('आगे बढ़ो'),
       ],
       initialState('hi'),
     );

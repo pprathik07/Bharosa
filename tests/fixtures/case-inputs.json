@@ -26,7 +26,8 @@
     "monthlyIncome": "6000",
     "monthlyIncomeHigh": "12000",
     "dontKnow": "I don't know",
-    "rationCard": "I have a ration card"
+    "rationCard": "I have a ration card",
+    "readbackOk": "go ahead"
   },
   "outOfScope": "what is the weather today",
   "lowConfidenceText": "something unclear"

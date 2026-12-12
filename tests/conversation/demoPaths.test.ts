@@ -22,6 +22,7 @@ const EXPECTED: Record<string, { widow: string; sms: boolean }> = {
   lowconf: { widow: 'QUALIFIES', sms: true },
   hindi: { widow: 'QUALIFIES', sms: true },
   offtopic: { widow: 'QUALIFIES', sms: true },
+  readback: { widow: 'QUALIFIES', sms: true },
 };
 
 describe('demo paths play to their promised ending', () => {

@@ -47,6 +47,7 @@ describe('ExtractionResultSchema', () => {
     ['an extra top-level field', { ...valid, note: 'free text' }],
     ['free-text occupation', { ...valid, facts: { occupation: 'She cleans houses near the temple' } }],
     ['age out of range', { ...valid, facts: { age: 300 } }],
+    ['age 0 (D69)', { ...valid, facts: { age: 0 } }],
     ['a fractional income', { ...valid, facts: { monthlyIncome: 10.5 } }],
     ['more ages than children', { ...valid, facts: { children: { count: 1, ages: [3, 4] } } }],
     ['an unknown language', { ...valid, lang: 'ta' }],

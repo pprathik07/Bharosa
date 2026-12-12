@@ -59,6 +59,9 @@ describe('parseAnswer rejects (te / hi / en)', () => {
     ['age', 'yes'],
     ['age', 'I am 35 or 40'],
     ['age', '150'],
+    // 0 cannot be her age (D69); a child's age of 0 is a different fact.
+    ['age', '0'],
+    ['age', 'I am 0 years old'],
     ['age', 'అవును'],
     ['age', 'हाँ'],
     ['maritalStatus', 'yes'],
