@@ -16,6 +16,22 @@ coverage/
 !.env.example
 server/.env
 !server/.env.example
+agent/.env
+!agent/.env.example
+.scan-denylist
+
+# Python agent and the day-1 spike (keys, audio and outputs stay local; the kit's README is kept)
+agent/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+spike/*
+!spike/README.md
+!spike/*.py
+!spike/requirements.txt
+!spike/.env.example
+!spike/tests/
+recordings/
 
 # Logs
 *.log

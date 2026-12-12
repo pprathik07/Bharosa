@@ -44,7 +44,8 @@ function layerOverrides() {
 }
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'coverage', 'docs'] },
+  // Python virtual environments hold third-party JS that is not ours to lint.
+  { ignores: ['dist', 'node_modules', 'coverage', 'docs', '**/.venv'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

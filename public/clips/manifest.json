@@ -1,0 +1,4 @@
+{
+  "$comment": "Pre-made speech clips (docs/clips.md, D48). Written by npm run clips:import / clips:generate; a Telugu speaker sets approved to true after listening.",
+  "clips": []
+}

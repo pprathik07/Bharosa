@@ -14,9 +14,20 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "scan": "tsx scripts/scan.ts",
+    "eval": "tsx scripts/eval-report.ts",
+    "turn": "tsx server/turn/main.ts",
+    "clips:list": "tsx scripts/clips/list.ts",
+    "clips:generate": "tsx scripts/clips/generate.ts",
+    "clips:import": "tsx scripts/clips/import.ts",
+    "clips:check": "tsx scripts/clips/check.ts",
+    "preflight": "tsx scripts/preflight.ts",
+    "spike:lines": "tsx scripts/spike/lines.ts",
+    "spike:read": "tsx scripts/spike/read.ts"
   },
   "dependencies": {
+    "livekit-client": "^2.26.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zod": "^3.25.76"
@@ -30,6 +41,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^15.15.0",
+    "tsx": "^4.23.15",
     "typescript": "~5.6.3",
     "typescript-eslint": "^8.74.0",
     "vite": "^5.4.21",
