@@ -1,6 +1,6 @@
 /**
  * @name config.ts
- * @functionality Optional settings (default language), the /tests route check and the ?debug=1 flag.
+ * @functionality Optional settings (default language), the /tests and /call route checks and the ?debug=1 flag.
  * @layer app (UI)
  * @see docs/system-design.md §5
  */
@@ -19,6 +19,16 @@ export function isTestRoute(pathname: string): boolean {
   return pathname.replace(/\/+$/, '') === '/tests';
 }
 
+/** The call page (D61); it works only on the dev server with keys, and says so otherwise. */
+export function isCallRoute(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '') === '/call';
+}
+
 export function debugRequested(search: string): boolean {
   return new URLSearchParams(search).get('debug') === '1';
+}
+
+/** The prototype's scripted callers start collapsed; `?demo=1` opens them on load (D66 (3)). */
+export function demoRequested(search: string): boolean {
+  return new URLSearchParams(search).get('demo') === '1';
 }

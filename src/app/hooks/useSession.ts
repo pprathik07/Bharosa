@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MemoryLogger } from '../../adapters/memoryLogger';
+import type { ClipManifest } from '../../conversation/clips';
+import { EMPTY_MANIFEST, readClipManifest } from '../../conversation/clips';
 import type { Effect } from '../../conversation/effects';
 import type { SessionEvent } from '../../conversation/events';
 import type { MachineContext } from '../../conversation/machine';
@@ -19,7 +21,7 @@ import type { FactKey, Lang, Scheme } from '../../domain/types';
 import type { Lexicon } from '../../extraction/lexicon';
 import { RuleBasedExtractor } from '../../extraction/ruleBasedExtractor';
 import { extractWithModel, useServerFeatures } from '../aiExtraction';
-import { createPorts, oneUtterancePerLanguage } from './sessionPorts';
+import { createPorts, speakTurn } from './sessionPorts';
 import type { DemoState, SessionView, TranscriptEntry } from './sessionView';
 import { emptyView } from './sessionView';
 import type { DemoPathId } from '../../i18n/samples';
@@ -73,7 +75,11 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
   useEffect(() => {
     ports.voice.enable(server.speech);
   }, [ports, server.speech]);
-  const ctx = useMemo<MachineContext>(() => ({ schemes, lexicon, extractor: new RuleBasedExtractor(lexicon), phrase }), [schemes, lexicon]);
+  const clipManifest = useRef<ClipManifest>(EMPTY_MANIFEST);
+  useEffect(() => {
+    void ports.clips.loadManifest().then((raw) => (clipManifest.current = readClipManifest(raw)));
+  }, [ports]);
+  const ctx = useMemo<MachineContext>(() => ({ schemes, lexicon, extractor: new RuleBasedExtractor(lexicon), phrase, channel: 'web' }), [schemes, lexicon]);
 
   const noDemo: DemoState = { path: null, step: 0, micBlocked: false };
   const [view, setView] = useState<SessionView>(() => emptyView(defaultLang, noDemo));
@@ -158,10 +164,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       // Recognition stays off while the app talks, so it never hears itself (D15).
       ports.mic.stop();
       patch(session, (v) => ({ ...v, speaking: true, listening: false }));
-      for (const line of oneUtterancePerLanguage(lines)) {
-        if (!current()) return;
-        await ports.voice.speak(line);
-      }
+      await speakTurn(ports, clipManifest.current, lines, current);
       if (!current()) return;
       patch(session, (v) => ({ ...v, speaking: false }));
       resumeRef.current();
@@ -207,6 +210,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
   const silence = useCallback(() => {
     speechRef.current += 1;
     ports.voice.cancel();
+    ports.clips.cancel();
     setView((v) => ({ ...v, speaking: false }));
   }, [ports]);
 

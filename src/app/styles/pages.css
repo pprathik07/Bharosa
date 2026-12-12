@@ -25,6 +25,14 @@
   font-weight: 700;
 }
 
+/* Every target is at least 44 px tall, footer links included (D66 (1)). */
+.footer a,
+.footer-panel summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
 .footer-panel summary {
   cursor: pointer;
   color: var(--primary);
@@ -34,7 +42,7 @@
 .footer-panel ul {
   margin: var(--sp-2) 0 0;
   color: var(--muted-text);
-  font-size: 16px;
+  font-size: var(--fs-md);
 }
 
 /* ---------- /tests ---------- */
@@ -48,7 +56,7 @@
 }
 
 .tests-title {
-  font-size: 32px;
+  font-size: var(--fs-2xl);
   font-weight: 800;
 }
 
@@ -63,7 +71,7 @@
 
 .tests-summary {
   font-weight: 800;
-  font-size: 20px;
+  font-size: var(--fs-lg);
 }
 
 .tests-summary.is-pass {
@@ -88,7 +96,7 @@
 
 .tests-table th {
   text-align: left;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted-text);
@@ -104,7 +112,7 @@
 
 .tests-num {
   font-weight: 800;
-  font-size: 20px;
+  font-size: var(--fs-lg);
 }
 
 .tests-id {
@@ -113,8 +121,8 @@
 
 .tests-details ul {
   margin: var(--sp-2) 0 0;
-  padding-left: 18px;
-  font-size: 14px;
+  padding-left: 16px;
+  font-size: var(--fs-sm);
 }
 
 .tests-details li {
@@ -136,10 +144,10 @@
 
 .debug ol {
   margin: 0;
-  padding-left: 22px;
+  padding-left: 24px;
   max-height: 260px;
   overflow-y: auto;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .data-error {
@@ -150,7 +158,7 @@
 
 .data-error h1 {
   color: var(--not-qualify);
-  font-size: 22px;
+  font-size: var(--fs-lg);
   margin-bottom: var(--sp-3);
 }
 
@@ -161,45 +169,66 @@ code {
 
 /* ---------- narrower screens ---------- */
 
-@media (max-width: 1180px) {
+@media (max-width: 900px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .col-call {
-    grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 760px) {
   .topbar {
+    flex-wrap: wrap;
     padding: var(--sp-2) var(--sp-4);
   }
-  .wordmark-en,
-  .pill-mode {
+  /* Row 1: wordmark, language, More. Row 2: the Browser | Call switch. */
+  .topbar-controls {
+    display: contents;
+  }
+  .topbar-controls > .segmented {
+    margin-left: auto;
+  }
+  .mode-switch {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+  .wordmark-en {
     display: none;
+  }
+  .segmented button,
+  .segmented a,
+  .segmented span {
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-sm);
   }
   .app {
     padding: var(--sp-3) var(--sp-4) var(--sp-6);
   }
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .col-call {
-    grid-row: auto;
-  }
   .card {
     padding: var(--sp-4);
   }
+  /* One row of dots; only the current step keeps its words on screen (the others stay for screen readers). */
   .stepper {
+    flex-wrap: nowrap;
     gap: var(--sp-3);
   }
-  .demo-paths {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: var(--sp-1);
+  .stepper-item:not(.is-current) .bi {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
-  .demo-chip {
-    flex: none;
+  .stepper-dot {
+    width: 32px;
+    height: 32px;
+  }
+  .start-title {
+    font-size: var(--fs-lg);
+  }
+  .start {
+    gap: var(--sp-4);
   }
   /* The dock stays under the thumb while the transcript scrolls. */
   .dock {
@@ -212,10 +241,10 @@ code {
     max-height: 40vh;
   }
   .echo-value {
-    font-size: 48px;
+    font-size: var(--fs-display);
   }
   .echo-value-long {
-    font-size: 26px;
+    font-size: var(--fs-xl);
   }
   .button-xl {
     align-self: stretch;

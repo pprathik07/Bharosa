@@ -1,8 +1,8 @@
 /**
  * @name App.tsx
- * @functionality Page composition: header, banner, stepper, demo controls, call / facts / schemes columns, footer.
+ * @functionality Page composition: header, thin sample line, stepper, collapsed demo scenarios, the talk column and a side column (facts and schemes; schemes first once there are results), footer.
  * @layer app (UI)
- * @see D33
+ * @see D33, D66
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { JSX } from 'react';
@@ -14,7 +14,8 @@ import { debugRequested, DEFAULT_LANG } from './config';
 import { loadAppData } from './data';
 import { useSession } from './hooks/useSession';
 import { useVoiceReady } from './useVoiceReady';
-import { Bi } from './components/Bi';
+import { useCallStatus } from './call/useCallStatus';
+import { useTheme } from './theme';
 import { CallCard } from './components/CallCard';
 import { DataErrorScreen } from './components/DataErrorScreen';
 import { DebugPanel } from './components/DebugPanel';
@@ -22,29 +23,10 @@ import { DemoControls } from './components/DemoControls';
 import { Dock } from './components/Dock';
 import { FactsColumn } from './components/FactsColumn';
 import { FooterLinks } from './components/FooterLinks';
-import type { Theme } from './components/Header';
 import { Header, SampleBanner } from './components/Header';
 import { SchemesColumn } from './components/SchemesColumn';
 import { Stepper } from './components/Stepper';
-import { label } from './components/text';
-
-function systemTheme(): Theme {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-/** Theme lives in memory only: nothing is persisted (D19). */
-export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(systemTheme);
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-  return [
-    theme,
-    () => {
-      setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
-    },
-  ];
-}
+import { SideColumn } from './components/SideColumn';
 
 interface ConversationProps {
   schemes: readonly Scheme[];
@@ -54,6 +36,7 @@ interface ConversationProps {
 function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
   const [uiLang, setUiLang] = useState<Lang>(DEFAULT_LANG);
   const [theme, toggleTheme] = useTheme();
+  const callStatus = useCallStatus();
   const session = useSession(schemes, lexicon, uiLang);
   const { view } = session;
   const required = useMemo(() => requiredFacts(schemes), [schemes]);
@@ -76,8 +59,9 @@ function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
       <Header
         lang={lang}
         theme={theme}
-        fallbackUsed={view.fallbackUsed}
         aiExtraction={session.aiExtraction}
+        mode="browser"
+        callReady={callStatus.ready}
         onLanguage={changeLanguage}
         onTheme={toggleTheme}
         onStartOver={() => {
@@ -87,14 +71,18 @@ function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
       {schemes.some((s) => s.status === 'SAMPLE') && <SampleBanner lang={lang} />}
       <div className="app">
         <Stepper state={view.stateName} hasResults={view.cards.length > 0} lang={lang} />
-        <p className="ai-line">
-          <span className="ai-tag">{label('ui_ai_tag', lang)}</span>
-          <Bi k="ui_ai_disclosure" lang={lang} />
-        </p>
         <DemoControls demo={view.demo} lang={lang} onChoose={session.chooseDemo} onToggleMic={session.toggleMicBlocked} />
         <main className="layout">
           <div className="col col-call">
-            <CallCard view={view} micAvailable={session.micAvailable} voiceReady={voiceReady} onStart={session.startCall} onText={session.submitText} />
+            <CallCard
+              view={view}
+              micAvailable={session.micAvailable}
+              voiceReady={voiceReady}
+              aiExtraction={session.aiExtraction}
+              fallbackUsed={view.fallbackUsed}
+              onStart={session.startCall}
+              onText={session.submitText}
+            />
             <Dock
               view={view}
               micAvailable={session.micAvailable}
@@ -108,19 +96,21 @@ function Conversation({ schemes, lexicon }: ConversationProps): JSX.Element {
               }}
             />
           </div>
-          <div className="col">
-            <FactsColumn view={view} required={required} onReopen={session.reopen} />
-          </div>
-          <div className="col">
-            <SchemesColumn
-              cards={view.cards}
-              sms={view.sms}
-              schemeNames={schemes.map((s) => localize(s.name, lang))}
-              sessionsWithScheme={session.sessionsWithScheme}
-              lang={lang}
-            />
+          <SideColumn
+            resultsFirst={view.cards.length > 0}
+            facts={<FactsColumn view={view} required={required} onReopen={session.reopen} />}
+            schemes={
+              <SchemesColumn
+                cards={view.cards}
+                sms={view.sms}
+                schemeNames={schemes.map((s) => localize(s.name, lang))}
+                sessionsWithScheme={session.sessionsWithScheme}
+                lang={lang}
+              />
+            }
+          >
             {showDebug && <DebugPanel events={view.logs} lang={lang} />}
-          </div>
+          </SideColumn>
         </main>
         <FooterLinks lang={lang} />
       </div>

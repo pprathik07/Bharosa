@@ -7,7 +7,7 @@
 /* ---------- call card ---------- */
 
 .detected {
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--muted-text);
 }
 
@@ -23,8 +23,8 @@
 }
 
 .start-title {
-  font-size: 24px;
-  line-height: 1.4;
+  font-size: var(--fs-xl);
+  line-height: 1.5;
   font-weight: 700;
 }
 
@@ -34,7 +34,7 @@
   padding: 0;
   display: grid;
   gap: var(--sp-3);
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--muted-text);
 }
 
@@ -46,7 +46,7 @@
 
 .promises svg {
   color: var(--primary);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .button-accent {
@@ -64,7 +64,7 @@
 .button-xl {
   min-height: 64px;
   padding: var(--sp-3) var(--sp-6);
-  font-size: 20px;
+  font-size: var(--fs-lg);
   align-self: flex-start;
 }
 
@@ -96,19 +96,19 @@
 }
 
 .turn-who {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--muted-text);
 }
 
 .turn-who .bi-gloss {
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .bubble {
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
-  font-size: 18px;
+  font-size: var(--fs-body);
 }
 
 .turn-agent .bubble {
@@ -138,37 +138,63 @@
 }
 
 .suggestions-title {
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--muted-text);
 }
 
+/* Cards stack and wrap their text: nothing scrolls sideways (D66 (7)). */
 .sample-list {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
+}
+
+.suggestions {
+  transition: opacity 0.3s;
+}
+
+/* Once she has spoken the examples step back; they still work if she wants one. */
+.suggestions.is-faded {
+  opacity: 0.6;
+}
+
+.suggestions.is-faded:hover,
+.suggestions.is-faded:focus-within {
+  opacity: 1;
+}
+
+.more-examples {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
 }
 
 .sample {
   min-height: var(--tap);
-  display: inline-flex;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  overflow-wrap: anywhere;
   gap: var(--sp-2);
-  padding: 6px var(--sp-3);
+  padding: 8px var(--sp-3);
   border: 1.5px solid var(--primary-fill);
   border-radius: var(--r-sm);
   background: var(--surface);
   text-align: left;
-  font-size: 17px;
+  font-size: var(--fs-body);
 }
 
 .sample-tag {
   flex: none;
-  padding: 1px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
@@ -180,7 +206,7 @@
 
 .chip {
   min-height: var(--tap);
-  padding: 6px var(--sp-4);
+  padding: 8px var(--sp-4);
   border: 1.5px solid var(--primary-fill);
   border-radius: var(--r-sm);
   background: var(--surface);
@@ -192,4 +218,140 @@
 .chip:hover,
 .sample:hover {
   background: var(--primary-soft);
+}
+
+/* ---------- Browser | Call switch and the /call page (D61) ---------- */
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.segmented a,
+.segmented span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 16px;
+  border-left: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-md);
+  text-decoration: none;
+}
+
+.segmented a:first-child {
+  border-left: 0;
+}
+
+.segmented a[aria-current='page'] {
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+.segmented span[aria-disabled='true'] {
+  color: var(--missing);
+  cursor: not-allowed;
+}
+
+.call-phase {
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.call-phase-live {
+  color: var(--confirmed);
+}
+
+.call-live {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.button-danger {
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-5);
+  border: 0;
+  border-radius: 999px;
+  background: var(--not-qualify);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.button-link {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.call-typed {
+  display: flex;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+.call-typed input {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-body);
+}
+
+.call-captions {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* Who is speaking right now (D72): words and an icon carry it; colour only adds to them. */
+.live-speech {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+.speakers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted-text);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.speaker.is-on {
+  border-color: var(--confirmed);
+  color: var(--text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--confirmed) 25%, transparent);
+  animation: speaking-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes speaking-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--confirmed) 12%, transparent);
+  }
+}
+
+/* Her words while the recogniser is still hearing them (D78). */
+.bubble.is-interim {
+  font-style: italic;
+  opacity: 0.75;
 }

@@ -1,24 +1,28 @@
 /**
  * @name CallCard.tsx
- * @functionality Call card: start screen, transcript, try-saying sentences and answer chips.
+ * @functionality Talk card: AI disclosure, start screen, transcript, two try-saying cards with more on request, and answer chips.
  * @layer app (UI)
- * @see D32, D33
+ * @see D24, D32, D33, D66 (2, 4, 7)
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { answerChips } from '../../conversation/answerChips';
 import type { Lang } from '../../domain/types';
-import { LANGUAGE_NAMES, TRY_SAYING } from '../../i18n/samples';
+import type { SampleSentence } from '../../i18n/samples';
+import { LANGUAGE_NAMES } from '../../i18n/samples';
 import type { SessionView } from '../hooks/useSession';
 import { Bi } from './Bi';
 import { CodeIcon, KeyboardIcon, LockIcon, PhoneIcon, ShieldIcon } from './Icons';
 import { label } from './text';
+import { trySayingCards } from './trySaying';
 
 interface CallCardProps {
   view: SessionView;
   micAvailable: boolean;
   /** False when this device has no voice for the call's language: replies are then text only. */
   voiceReady: boolean;
+  aiExtraction: boolean;
+  fallbackUsed: boolean;
   onStart: () => void;
   onText: (text: string) => void;
 }
@@ -33,7 +37,7 @@ function StartState({ lang, micAvailable, onStart }: { lang: Lang; micAvailable:
       </button>
       {!micAvailable && (
         <p className="notice notice-info">
-          <Bi k="ui_mic_unavailable" lang={lang} layout="stack" />
+          <Bi k="ui_mic_unavailable" lang={lang} />
         </p>
       )}
       <ul className="promises">
@@ -80,31 +84,51 @@ function Transcript({ view }: { view: SessionView }): JSX.Element {
   );
 }
 
-function Suggestions({ view, onText }: { view: SessionView; onText: (text: string) => void }): JSX.Element | null {
-  if (view.stateName === 'DESCRIBE') {
-    return (
-      <div className="suggestions">
-        <Bi k="ui_try_saying" lang={view.lang} className="suggestions-title" />
-        <div className="sample-list">
-          {TRY_SAYING.map((sample) => {
-            return (
-              <button
-                key={sample.text}
-                type="button"
-                className="sample"
-                onClick={() => {
-                  onText(sample.text);
-                }}
-              >
-                <span className="sample-tag">{sample.tag === 'mixed' ? label('ui_mixed', view.lang) : LANGUAGE_NAMES[sample.tag]}</span>
-                <span lang={sample.tag === 'mixed' ? undefined : sample.tag}>{sample.text}</span>
-              </button>
-            );
-          })}
-        </div>
+function SampleCard({ sample, lang, onText }: { sample: SampleSentence; lang: Lang; onText: (text: string) => void }): JSX.Element {
+  return (
+    <button
+      type="button"
+      className="sample"
+      onClick={() => {
+        onText(sample.text);
+      }}
+    >
+      <span className="sample-tag">{sample.tag === 'mixed' ? label('ui_mixed', lang) : LANGUAGE_NAMES[sample.tag]}</span>
+      <span lang={sample.tag === 'mixed' ? undefined : sample.tag}>{sample.text}</span>
+    </button>
+  );
+}
+
+/** Two sentences to copy, the rest on request; they step back once she has spoken (D66 (7)). */
+function TrySaying({ view, onText }: { view: SessionView; onText: (text: string) => void }): JSX.Element {
+  const [showMore, setShowMore] = useState(false);
+  const { first, more } = trySayingCards(view.lang);
+  const spoken = view.entries.some((entry) => entry.who === 'user');
+  return (
+    <div className={spoken ? 'suggestions is-faded' : 'suggestions'}>
+      <Bi k="ui_try_saying" lang={view.lang} className="suggestions-title" />
+      <div className="sample-list">
+        {(showMore ? [...first, ...more] : first).map((sample) => (
+          <SampleCard key={sample.text} sample={sample} lang={view.lang} onText={onText} />
+        ))}
       </div>
-    );
-  }
+      {!showMore && more.length > 0 && (
+        <button
+          type="button"
+          className="button-link more-examples"
+          onClick={() => {
+            setShowMore(true);
+          }}
+        >
+          {label('ui_more_examples', view.lang)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Suggestions({ view, onText }: { view: SessionView; onText: (text: string) => void }): JSX.Element | null {
+  if (view.stateName === 'DESCRIBE') return <TrySaying view={view} onText={onText} />;
   const chips = answerChips(view.stateName, view.currentFact);
   if (chips.length === 0) return null;
   return (
@@ -120,7 +144,7 @@ function Suggestions({ view, onText }: { view: SessionView; onText: (text: strin
               onText(label(key, view.lang));
             }}
           >
-            <Bi k={key} lang={view.lang} layout="stack" />
+            <Bi k={key} lang={view.lang} />
           </button>
         ))}
       </div>
@@ -128,12 +152,24 @@ function Suggestions({ view, onText }: { view: SessionView; onText: (text: strin
   );
 }
 
-export function CallCard({ view, micAvailable, voiceReady, onStart, onText }: CallCardProps): JSX.Element {
+/** Who is talking, said up front (D24): an AI assistant, and the AI chip only when extraction is on. */
+function AiLine({ lang, aiExtraction, fallbackUsed }: { lang: Lang; aiExtraction: boolean; fallbackUsed: boolean }): JSX.Element {
+  return (
+    <p className="ai-line">
+      <span className="ai-tag">{label('ui_ai_tag', lang)}</span>
+      <Bi k="ui_ai_disclosure" lang={lang} />
+      {aiExtraction && <span className="pill pill-quiet">{label('ui_ai_first_sentence', lang)}</span>}
+      {fallbackUsed && <span className="pill pill-quiet">{label('ui_fallback_used', lang)}</span>}
+    </p>
+  );
+}
+
+export function CallCard({ view, micAvailable, voiceReady, aiExtraction, fallbackUsed, onStart, onText }: CallCardProps): JSX.Element {
   return (
     <section className="card call-card" aria-labelledby="call-title">
       <div className="card-head">
         <h2 id="call-title" className="zone-title">
-          <Bi k="ui_call" lang={view.lang} />
+          <Bi k="ui_talk_title" lang={view.lang} />
         </h2>
         {view.stateName !== 'GREETING' && (
           <span className="detected">
@@ -141,9 +177,10 @@ export function CallCard({ view, micAvailable, voiceReady, onStart, onText }: Ca
           </span>
         )}
       </div>
+      <AiLine lang={view.lang} aiExtraction={aiExtraction} fallbackUsed={fallbackUsed} />
       {!voiceReady && (
         <p className="notice no-voice" role="status">
-          <Bi k="ui_no_voice" lang={view.lang} layout="stack" />
+          <Bi k="ui_no_voice" lang={view.lang} />
         </p>
       )}
       {view.stateName === 'GREETING' ? (

@@ -1,6 +1,6 @@
 /*
  * @name styles/layout.css
- * @functionality Page frame: header, language switch, SAMPLE banner, stepper, prototype controls, card grid.
+ * @functionality Page frame: header with the More menu, the thin SAMPLE line, stepper, the collapsed demo scenarios, and the two-column grid.
  * @layer app (UI styles; tokens live in tokens.css)
  */
 
@@ -29,13 +29,13 @@
 }
 
 .wordmark-te {
-  font-size: 28px;
+  font-size: var(--fs-xl);
   font-weight: 800;
   color: var(--primary);
 }
 
 .wordmark-en {
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
@@ -43,6 +43,57 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+}
+
+/* ---------- More menu (D66 (1)) ---------- */
+
+.more {
+  position: relative;
+}
+
+.more-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--sp-2));
+  z-index: 10;
+  width: min(320px, calc(100vw - var(--sp-6)));
+  padding: var(--sp-2);
+  display: grid;
+  gap: var(--sp-1);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.more-item {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  text-align: left;
+  font-size: var(--fs-md);
+}
+
+.more-item:hover {
+  background: var(--surface-2);
+}
+
+.more-note {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--muted-text);
+}
+
+.more-note strong {
+  color: var(--confirmed);
 }
 
 .segmented {
@@ -54,11 +105,11 @@
 
 .segmented button {
   min-height: 44px;
-  padding: 4px 14px;
+  padding: 4px 16px;
   border: 0;
   border-left: 1px solid var(--line-strong);
   background: var(--surface);
-  font-size: 18px;
+  font-size: var(--fs-body);
 }
 
 .segmented button:first-child {
@@ -91,9 +142,9 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -103,22 +154,19 @@
   color: var(--muted-text);
 }
 
-.pill-mode {
-  background: var(--confirmed-bg);
-  color: var(--confirmed);
-}
-
 .pill-sample {
   background: var(--banner-bg);
   color: var(--banner-text);
 }
 
+/* One thin line (D66 (2)): always there, never the loudest thing on the page. */
 .banner {
-  padding: 10px var(--sp-4);
+  padding: var(--sp-1) var(--sp-4);
   background: var(--banner-bg);
   color: var(--banner-text);
   text-align: center;
-  font-size: 17px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
 }
 
 /* ---------- frame ---------- */
@@ -159,7 +207,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: var(--fs-md);
 }
 
 .stepper-item.is-current {
@@ -184,29 +232,63 @@
 
 .ai-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
   color: var(--muted-text);
-  font-size: 17px;
+  font-size: var(--fs-sm);
 }
 
 .ai-tag {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 800;
-  padding: 1px 7px;
+  padding: 4px 8px;
   border: 1.5px solid var(--text);
   border-radius: 6px;
   color: var(--text);
 }
 
+/* Collapsed by default (D66 (3)): a reviewer opens it, a caller never needs to. */
 .demo {
   border: 1.5px dashed var(--line-strong);
   border-radius: var(--r-md);
-  padding: var(--sp-3) var(--sp-4);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-md);
+}
+
+.demo[open] {
+  padding-bottom: var(--sp-3);
+}
+
+.demo-summary {
+  min-height: 44px;
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  font-size: 15px;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted-text);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.demo-summary::-webkit-details-marker {
+  display: none;
+}
+
+.demo-summary svg {
+  transform: rotate(-90deg);
+  transition: transform 0.15s;
+}
+
+.demo[open] .demo-summary svg {
+  transform: none;
+}
+
+.demo-note {
+  margin-bottom: var(--sp-3);
+  color: var(--muted-text);
+  font-size: var(--fs-sm);
 }
 
 .demo-paths {
@@ -217,14 +299,14 @@
 
 .demo-chip {
   min-height: 44px;
-  padding: 6px 16px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1.5px solid var(--line-strong);
   background: var(--surface);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 16px;
+  gap: 8px;
+  font-size: var(--fs-md);
 }
 
 .demo-chip[aria-pressed='true'] {
@@ -236,7 +318,7 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--sp-4);
   align-items: start;
 }
@@ -265,11 +347,10 @@
 }
 
 .zone-title {
-  font-size: 22px;
+  font-size: var(--fs-lg);
   font-weight: 800;
 }
 
 .zone-title .bi-gloss {
-  font-size: 17px;
   font-weight: 400;
 }

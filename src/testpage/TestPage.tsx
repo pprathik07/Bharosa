@@ -31,7 +31,7 @@ export function TestPage(): JSX.Element {
   }, []);
 
   const runAll = (): void => {
-    setResults(REQUIRED_CASES.map(runSafely));
+    setResults(REQUIRED_CASES.map((testCase) => runSafely(testCase)));
   };
 
   const passed = results?.filter((r) => r.passed).length ?? 0;

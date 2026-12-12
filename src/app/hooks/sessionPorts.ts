@@ -1,9 +1,10 @@
 /**
  * @name sessionPorts.ts
- * @functionality Builds the adapters one call uses, and joins a turn's reply lines into one utterance per language.
+ * @functionality Builds the adapters one call uses, and speaks a turn: approved clips for the whole turn, else one utterance per language.
  * @layer app (UI)
- * @see docs/architecture.md §Ports, docs/decisions.md D39
+ * @see docs/architecture.md §Ports, docs/decisions.md D39, D48
  */
+import { ClipSpeechOutput } from '../../adapters/clipSpeechOutput';
 import { AudioElementPlayer, CloudSpeechOutput } from '../../adapters/cloudSpeechOutput';
 import { SimulatedInput } from '../../adapters/simulatedInput';
 import { SmsPreviewSender } from '../../adapters/smsPreviewSender';
@@ -11,6 +12,8 @@ import { TextOnlyOutput } from '../../adapters/textOnlyOutput';
 import { TypedInput } from '../../adapters/typedInput';
 import { WebSpeechInput } from '../../adapters/webSpeechInput';
 import { WebSpeechOutput } from '../../adapters/webSpeechOutput';
+import type { ClipManifest } from '../../conversation/clips';
+import { clipsForTurn } from '../../conversation/clips';
 import type { SpokenLine } from '../../domain/outputs';
 
 export interface SessionPorts {
@@ -18,6 +21,7 @@ export interface SessionPorts {
   demoMic: SimulatedInput;
   keyboard: TypedInput;
   voice: CloudSpeechOutput;
+  clips: ClipSpeechOutput;
   sms: SmsPreviewSender;
 }
 
@@ -28,6 +32,7 @@ export function createPorts(): SessionPorts {
     demoMic: new SimulatedInput(),
     keyboard: new TypedInput(),
     voice: new CloudSpeechOutput(local, new AudioElementPlayer()),
+    clips: new ClipSpeechOutput(new AudioElementPlayer()),
     sms: new SmsPreviewSender(),
   };
 }
@@ -43,4 +48,14 @@ export function oneUtterancePerLanguage(lines: readonly SpokenLine[]): SpokenLin
     else joined.push(line);
     return joined;
   }, []);
+}
+
+/** Approved clips when every line of the turn has one (D48); otherwise the device or server voice. */
+export async function speakTurn(ports: SessionPorts, manifest: ClipManifest, lines: readonly SpokenLine[], isCurrent: () => boolean): Promise<void> {
+  const clips = clipsForTurn(lines, manifest);
+  if (clips !== null && (await ports.clips.playAll(clips.map((clip) => clip.file), isCurrent))) return;
+  for (const line of oneUtterancePerLanguage(lines)) {
+    if (!isCurrent()) return;
+    await ports.voice.speak(line);
+  }
 }

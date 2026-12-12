@@ -38,7 +38,7 @@ function CrashScreen(): JSX.Element {
   return (
     <main className="data-error" role="alert">
       <h1>
-        <Bi k="ui_internal_error" lang={DEFAULT_LANG} layout="stack" />
+        <Bi k="ui_internal_error" lang={DEFAULT_LANG} />
       </h1>
       <a className="button-primary" href="/">
         <Bi k="ui_start_again" lang={DEFAULT_LANG} />

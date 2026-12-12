@@ -14,7 +14,7 @@ const STEPS: readonly PhraseKey[] = ['ui_step_talk', 'ui_step_confirm', 'ui_step
 
 function stageOf(state: StateName, hasResults: boolean): number {
   if (state === 'GREETING' || state === 'DESCRIBE') return 0;
-  if (state === 'CONFIRM_FACT') return 1;
+  if (state === 'CONFIRM_FACT' || state === 'READBACK') return 1;
   return hasResults ? 2 : 1;
 }
 
@@ -30,7 +30,7 @@ export function Stepper({ state, hasResults, lang }: { state: StateName; hasResu
             <span className="stepper-dot" aria-hidden="true">
               {status === 'done' ? <CheckIcon size={16} /> : i + 1}
             </span>
-            <Bi k={key} lang={lang} layout="stack" />
+            <Bi k={key} lang={lang} />
           </li>
         );
       })}

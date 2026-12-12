@@ -1,8 +1,8 @@
 /**
  * @name Dock.tsx
- * @functionality Mic dock: notices, "I heard" echo with Say again, prompt, typed answer, Stop/Talk/Replay, live words.
+ * @functionality Mic dock: notices, "I heard" echo with Say again, the open question, then the mic as the hero (Stop / Replay beside it), live words, and the typed box on one line under the mic.
  * @layer app (UI)
- * @see D33, D34
+ * @see D33, D34, D66 (4)
  */
 import { useState } from 'react';
 import type { FormEvent, JSX } from 'react';
@@ -49,13 +49,13 @@ function Notices({ view }: { view: SessionView }): JSX.Element | null {
       {view.failed && (
         <div className="notice notice-error">
           <KeyboardIcon size={22} />
-          <Bi k="ui_internal_error" lang={view.lang} layout="stack" />
+          <Bi k="ui_internal_error" lang={view.lang} />
         </div>
       )}
       {view.micBlocked && (
         <div className="notice notice-info">
           <MicOffIcon size={22} />
-          <Bi k="ui_mic_blocked" lang={view.lang} layout="stack" />
+          <Bi k="ui_mic_blocked" lang={view.lang} />
         </div>
       )}
       {warnings.map((line, i) => {
@@ -63,7 +63,7 @@ function Notices({ view }: { view: SessionView }): JSX.Element | null {
         return (
           <div key={`${line.key}-${String(i)}`} className="notice notice-warn">
             <KeyboardIcon size={22} />
-            <span className="bi bi-stack">
+            <span className="bi">
               <span className="bi-main" lang={line.lang}>
                 {line.text}
               </span>
@@ -103,7 +103,7 @@ function EchoCard({ view, onReopen }: { view: SessionView; onReopen: (fact: Fact
           }}
         >
           <RedoIcon size={20} />
-          <Bi k="ui_say_again" lang={view.lang} layout="stack" />
+          <Bi k="ui_say_again" lang={view.lang} />
         </button>
         <span className="echo-hint">{label('ui_echo_hint', view.lang)}</span>
       </div>
@@ -150,9 +150,9 @@ function TypedAnswer({ view, onText }: { view: SessionView; onText: (text: strin
           setDraft(e.target.value);
         }}
       />
-      <button type="submit" className="button-primary send">
+      <button type="submit" className="button-outline send" aria-label={label('ui_send', view.lang)}>
         <SendIcon size={20} />
-        <Bi k="ui_send" lang={view.lang} layout="stack" />
+        <span className="send-word">{label('ui_send', view.lang)}</span>
       </button>
     </form>
   );
@@ -183,7 +183,7 @@ function Controls({ view, micAvailable, onMic, onStop, onReplay }: Omit<DockProp
     <div className="controls">
       <button type="button" className="control-side" onClick={onStop} disabled={ended}>
         <StopIcon size={18} />
-        <Bi k="ui_stop" lang={view.lang} layout="stack" />
+        <Bi k="ui_stop" lang={view.lang} />
       </button>
       <div className="mic-wrap">
         <button
@@ -211,11 +211,11 @@ function Controls({ view, micAvailable, onMic, onStop, onReplay }: Omit<DockProp
             <MicIcon size={32} />
           )}
         </button>
-        <Bi k={MIC_LABEL[mode]} lang={view.lang} layout="stack" className="mic-label" />
+        <Bi k={MIC_LABEL[mode]} lang={view.lang} className="mic-label" />
       </div>
       <button type="button" className="control-side" onClick={onReplay} disabled={ended || view.prompt.length === 0}>
         <SpeakerIcon size={18} />
-        <Bi k="ui_replay" lang={view.lang} layout="stack" />
+        <Bi k="ui_replay" lang={view.lang} />
       </button>
     </div>
   );
@@ -230,20 +230,21 @@ export function Dock(props: DockProps): JSX.Element | null {
       <Notices view={view} />
       <EchoCard view={view} onReopen={props.onReopen} />
       <Prompt view={view} />
-      {view.stateName === 'CLOSED' ? (
-        <button type="button" className="button-accent button-xl" onClick={props.onStartAgain}>
-          <RestartIcon size={22} />
-          <Bi k="ui_start_again" lang={view.lang} />
-        </button>
-      ) : (
-        <TypedAnswer view={view} onText={props.onText} />
-      )}
       <Controls view={view} micAvailable={props.micAvailable} onMic={props.onMic} onStop={props.onStop} onReplay={props.onReplay} />
       {view.interim !== '' && (
         <p className="live" aria-live="polite" lang={view.lang}>
           {view.interim}
           <span className="live-caret" aria-hidden="true" />
         </p>
+      )}
+      {view.stateName === 'CLOSED' ? (
+        <button type="button" className="button-accent button-xl" onClick={props.onStartAgain}>
+          <RestartIcon size={22} />
+          <Bi k="ui_start_again" lang={view.lang} />
+        </button>
+      ) : (
+        // Typing is the same answer as speaking (rule 6), one line under the mic.
+        <TypedAnswer view={view} onText={props.onText} />
       )}
     </section>
   );

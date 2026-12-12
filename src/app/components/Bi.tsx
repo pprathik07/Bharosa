@@ -1,8 +1,8 @@
 /**
  * @name Bi.tsx
- * @functionality Bilingual label: text in the caller's language with a small English gloss.
+ * @functionality Bilingual label: text in the caller's language with a smaller English gloss beside it, never stacked.
  * @layer app (UI)
- * @see D33
+ * @see D33, D66 (8)
  */
 import type { JSX } from 'react';
 import type { PhraseKey, PhraseParams } from '../../domain/outputs';
@@ -13,16 +13,14 @@ interface BiProps {
   k: PhraseKey;
   lang: Lang;
   params?: PhraseParams;
-  /** 'stack' puts the English under the main text; 'inline' puts it beside. */
-  layout?: 'stack' | 'inline';
   className?: string;
 }
 
 /** A label in the caller's language with its English gloss, as in the design. */
-export function Bi({ k, lang, params, layout = 'inline', className }: BiProps): JSX.Element {
+export function Bi({ k, lang, params, className }: BiProps): JSX.Element {
   const english = gloss(k, lang, params);
   return (
-    <span className={`bi bi-${layout}${className === undefined ? '' : ` ${className}`}`}>
+    <span className={`bi${className === undefined ? '' : ` ${className}`}`}>
       <span className="bi-main" lang={lang}>
         {label(k, lang, params)}
       </span>

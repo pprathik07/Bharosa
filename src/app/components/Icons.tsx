@@ -218,6 +218,24 @@ export function MessageIcon(props: IconProps): JSX.Element {
 }
 
 /** Brand mark: an open hand holding a small circle, the "support" in Bharosa. */
+export function MoreIcon(props: IconProps): JSX.Element {
+  return (
+    <Svg {...props}>
+      <circle cx="5" cy="12" r="1.5" />
+      <circle cx="12" cy="12" r="1.5" />
+      <circle cx="19" cy="12" r="1.5" />
+    </Svg>
+  );
+}
+
+export function ChevronIcon(props: IconProps): JSX.Element {
+  return (
+    <Svg {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  );
+}
+
 export function BrandMark({ size = 40 }: IconProps): JSX.Element {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">

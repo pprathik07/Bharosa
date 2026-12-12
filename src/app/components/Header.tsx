@@ -1,14 +1,16 @@
 /**
  * @name Header.tsx
- * @functionality Top bar (wordmark, mode badge, theme, start over, language) and the SAMPLE DATA banner.
+ * @functionality Top bar (wordmark, Browser | Call switch, language switch, one More menu) and the thin SAMPLE DATA line.
  * @layer app (UI)
- * @see D13, D33
+ * @see D13, D33, D66 (1, 2)
  */
 import type { JSX } from 'react';
 import type { Lang } from '../../domain/types';
 import { LANGS } from '../../domain/types';
 import { LANGUAGE_NAMES } from '../../i18n/samples';
-import { MoonIcon, RestartIcon, SunIcon } from './Icons';
+import type { AppMode } from './ModeSwitch';
+import { ModeSwitch } from './ModeSwitch';
+import { MoreMenu } from './MoreMenu';
 import { label } from './text';
 
 export type Theme = 'light' | 'dark';
@@ -16,14 +18,16 @@ export type Theme = 'light' | 'dark';
 interface HeaderProps {
   lang: Lang;
   theme: Theme;
-  fallbackUsed: boolean;
-  aiExtraction: boolean;
+  /** Null on /call, which has no extraction mode to report. */
+  aiExtraction: boolean | null;
+  mode: AppMode;
+  callReady: boolean;
   onLanguage: (lang: Lang) => void;
   onTheme: () => void;
   onStartOver: () => void;
 }
 
-export function Header({ lang, theme, fallbackUsed, aiExtraction, onLanguage, onTheme, onStartOver }: HeaderProps): JSX.Element {
+export function Header({ lang, theme, aiExtraction, mode, callReady, onLanguage, onTheme, onStartOver }: HeaderProps): JSX.Element {
   return (
     <header className="topbar">
       <a className="wordmark" href="/" aria-label={label('ui_app_name', 'en')}>
@@ -33,17 +37,7 @@ export function Header({ lang, theme, fallbackUsed, aiExtraction, onLanguage, on
         <span className="wordmark-en">{label('ui_app_name', 'en')}</span>
       </a>
       <div className="topbar-controls">
-        {/* Says plainly that nothing needs a key: the app is fully usable as shipped (D2, D21). */}
-        <span className="pill pill-mode" title={label(aiExtraction ? 'ui_mode_ai_hint' : 'ui_mode_basic_hint', lang)}>
-          {label(aiExtraction ? 'ui_mode_ai' : 'ui_mode_basic', lang)}
-        </span>
-        {fallbackUsed && <span className="pill pill-quiet">{label('ui_fallback_used', lang)}</span>}
-        <button type="button" className="icon-button" aria-label={label('ui_theme', lang)} title={label('ui_theme', lang)} onClick={onTheme}>
-          {theme === 'dark' ? <SunIcon size={20} /> : <MoonIcon size={20} />}
-        </button>
-        <button type="button" className="icon-button" aria-label={label('ui_start_over', lang)} title={label('ui_start_over', lang)} onClick={onStartOver}>
-          <RestartIcon size={20} />
-        </button>
+        <ModeSwitch mode={mode} callReady={callReady} lang={lang} />
         <div className="segmented" role="group" aria-label={label('ui_language', lang)}>
           {LANGS.map((option) => (
             <button
@@ -59,15 +53,17 @@ export function Header({ lang, theme, fallbackUsed, aiExtraction, onLanguage, on
             </button>
           ))}
         </div>
+        <MoreMenu lang={lang} theme={theme} aiExtraction={aiExtraction} onTheme={onTheme} onStartOver={onStartOver} />
       </div>
     </header>
   );
 }
 
+/** One thin line, always visible: these are sample rules, not real criteria (D13). */
 export function SampleBanner({ lang }: { lang: Lang }): JSX.Element {
   return (
-    <div className="banner" role="note">
-      <strong>{label('ui_banner_strong', lang)}</strong>, {label('ui_banner', lang)}
-    </div>
+    <p className="banner" role="note">
+      <strong>{label('ui_banner_strong', lang)}</strong> · {label('ui_banner', lang)}
+    </p>
   );
 }

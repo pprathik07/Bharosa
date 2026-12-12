@@ -1,74 +1,60 @@
 /**
  * @name FactsColumn.tsx
- * @functionality Your facts: heard vs confirmed cards with status chips; tap a confirmed fact to change it.
+ * @functionality Your facts as one compact row of six chips: state by text and icon (not yet, asking now, heard, confirmed, skipped); a confirmed chip reopens the fact (browser only). One helper line until anything is heard.
  * @layer app (UI)
- * @see D6, D33
+ * @see D6, D33, D66 (5)
  */
 import type { JSX } from 'react';
-import type { FactsTableRow, PhraseKey } from '../../domain/outputs';
+import type { FactsTableRow } from '../../domain/outputs';
 import type { FactKey } from '../../domain/types';
 import { FACT_NAME_KEYS } from '../../i18n/keys';
 import type { SessionView } from '../hooks/useSession';
 import { Bi } from './Bi';
-import { CheckIcon, EarIcon, MinusIcon } from './Icons';
+import type { ChipState, FactChip } from './factChips';
+import { chipFor, factsStarted } from './factChips';
+import { CheckIcon, EarIcon, MicIcon, MinusIcon } from './Icons';
 import { label } from './text';
 
+/** Only what the facts column draws, so the browser flow and the call page share it (D61). */
+export type FactsView = Pick<SessionView, 'lang' | 'stateName' | 'currentFact' | 'skipped' | 'rows'>;
+
 interface FactsColumnProps {
-  view: SessionView;
+  view: FactsView;
   required: readonly FactKey[];
-  onReopen: (fact: FactKey) => void;
+  /** Absent on the call page: there she changes an answer by voice at the read-back. */
+  onReopen?: (fact: FactKey) => void;
 }
 
-type Chip = 'missing' | 'heard' | 'confirmed';
+function StateIcon({ state }: { state: ChipState }): JSX.Element {
+  if (state === 'confirmed') return <CheckIcon size={14} />;
+  if (state === 'heard') return <EarIcon size={14} />;
+  if (state === 'asking') return <MicIcon size={14} />;
+  return <MinusIcon size={14} />;
+}
 
-const CHIP_KEY: Readonly<Record<Chip, PhraseKey>> = {
-  missing: 'ui_chip_missing',
-  heard: 'ui_chip_heard',
-  confirmed: 'ui_chip_confirmed',
-};
-
-function StatusChip({ chip, view }: { chip: Chip; view: SessionView }): JSX.Element {
+function ChipBody({ fact, chip, row, view }: { fact: FactKey; chip: FactChip; row: FactsTableRow | undefined; view: FactsView }): JSX.Element {
   return (
-    <span className={`status status-${chip}`}>
-      {chip === 'confirmed' ? <CheckIcon size={14} /> : chip === 'heard' ? <EarIcon size={14} /> : <MinusIcon size={14} />}
-      <Bi k={CHIP_KEY[chip]} lang={view.lang} />
-    </span>
-  );
-}
-
-function FactCard({ fact, row, view, onReopen }: { fact: FactKey; row: FactsTableRow | undefined; view: SessionView; onReopen: (fact: FactKey) => void }): JSX.Element {
-  const asking = view.stateName === 'CONFIRM_FACT' && view.currentFact === fact;
-  const confirmed = row?.status === 'confirmed';
-  // While its question is open the heard value is hidden, so the answer is never a polite "yes" (D6).
-  const shownHeard = !asking && row?.status === 'heard' ? row.heard : null;
-  const chip: Chip = confirmed ? 'confirmed' : shownHeard !== null ? 'heard' : 'missing';
-  const value = confirmed ? row.confirmed : shownHeard;
-  const canChange = confirmed && view.stateName !== 'CLOSED';
-
-  const body = (
     <>
-      <span className="fact-name">
-        <Bi k={FACT_NAME_KEYS[fact]} lang={view.lang} layout="stack" />
-      </span>
-      <span className="fact-side">
-        <span className={`fact-value value-${chip}`}>{value ?? '—'}</span>
-        {row?.overridden === true && row.heard !== null && row.confirmed !== null && (
-          <span className="was-now small">{label('ui_was_now', view.lang, { before: row.heard, after: row.confirmed })}</span>
-        )}
-        {view.skipped.includes(fact) && !confirmed ? (
-          <span className="status status-missing">{label('ui_status_skipped', view.lang)}</span>
-        ) : (
-          <StatusChip chip={chip} view={view} />
-        )}
+      <span className="fchip-name">{label(FACT_NAME_KEYS[fact], view.lang)}</span>
+      {chip.value !== null && <span className="fchip-value">{chip.value}</span>}
+      {row?.overridden === true && row.heard !== null && row.confirmed !== null && (
+        <span className="fchip-was">{label('ui_was_now', view.lang, { before: row.heard, after: row.confirmed })}</span>
+      )}
+      <span className="fchip-status">
+        <StateIcon state={chip.state} />
+        {label(chip.statusKey, view.lang)}
       </span>
     </>
   );
+}
 
-  const className = `fact${asking ? ' is-asking' : ''}${confirmed ? ' is-confirmed' : ''}`;
-  if (!canChange) {
+function Chip({ fact, row, view, onReopen }: { fact: FactKey; row: FactsTableRow | undefined; view: FactsView; onReopen: ((fact: FactKey) => void) | undefined }): JSX.Element {
+  const chip = chipFor(fact, row, view);
+  const className = `fchip fchip-${chip.state}`;
+  if (onReopen === undefined || !chip.canChange) {
     return (
-      <li className={className}>
-        <div className="fact-row">{body}</div>
+      <li className={className} aria-current={chip.state === 'asking' ? 'step' : undefined}>
+        <ChipBody fact={fact} chip={chip} row={row} view={view} />
       </li>
     );
   }
@@ -76,32 +62,42 @@ function FactCard({ fact, row, view, onReopen }: { fact: FactKey; row: FactsTabl
     <li className={className}>
       <button
         type="button"
-        className="fact-button"
-        aria-label={`${label('ui_change', view.lang)}: ${label(FACT_NAME_KEYS[fact], view.lang)}`}
+        className="fchip-button"
+        aria-label={`${label('ui_change', view.lang)}: ${label(FACT_NAME_KEYS[fact], view.lang)}, ${chip.value ?? ''}`}
         onClick={() => {
           onReopen(fact);
         }}
       >
-        {body}
+        <ChipBody fact={fact} chip={chip} row={row} view={view} />
       </button>
     </li>
   );
 }
 
-/** The facts table as cards: heard vs confirmed, corrections visible, a confirmed row can be changed. */
+/** The facts table as chips: heard vs confirmed, corrections visible, a confirmed chip can be changed. */
 export function FactsColumn({ view, required, onReopen }: FactsColumnProps): JSX.Element {
   const extras = view.rows.filter((r) => !required.includes(r.fact) && r.heard !== null);
+  const started = factsStarted(required, view.rows, view);
+  const anyConfirmed = view.rows.some((r) => r.status === 'confirmed');
   return (
-    <section className="card" aria-labelledby="facts-title">
+    <section className="card facts-card" aria-labelledby="facts-title">
       <h2 id="facts-title" className="zone-title">
         <Bi k="ui_facts_title" lang={view.lang} />
       </h2>
-      <p className="hint">{label('ui_facts_hint', view.lang)}</p>
-      <ul className="facts">
-        {required.map((fact) => (
-          <FactCard key={fact} fact={fact} row={view.rows.find((r) => r.fact === fact)} view={view} onReopen={onReopen} />
-        ))}
-      </ul>
+      {!started ? (
+        <p className="hint">{label('ui_facts_empty', view.lang)}</p>
+      ) : (
+        <>
+          <ul className="fchips">
+            {required.map((fact) => (
+              <Chip key={fact} fact={fact} row={view.rows.find((r) => r.fact === fact)} view={view} onReopen={onReopen} />
+            ))}
+          </ul>
+          {(onReopen === undefined || anyConfirmed) && (
+            <p className="hint">{label(onReopen === undefined ? 'ui_facts_hint_call' : 'ui_facts_hint', view.lang)}</p>
+          )}
+        </>
+      )}
       {extras.length > 0 && (
         <p className="hint">
           {label('ui_also_heard', view.lang)}: {extras.map((r) => label(FACT_NAME_KEYS[r.fact], view.lang)).join(', ')}

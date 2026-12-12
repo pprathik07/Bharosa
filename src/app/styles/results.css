@@ -1,109 +1,114 @@
 /*
  * @name styles/results.css
- * @functionality Your facts cards with status chips, and scheme verdict cards with the rule trace and SMS.
+ * @functionality Your facts as a row of chips, status badges, and scheme verdict cards with the rule trace and SMS.
  * @layer app (UI styles; tokens live in tokens.css)
  */
 
-/* ---------- facts ---------- */
+/* ---------- facts: one row of chips (D66 (5)) ---------- */
 
-.facts {
+.fchips {
   list-style: none;
-  margin: var(--sp-3) 0 0;
+  margin: var(--sp-2) 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: var(--sp-2);
 }
 
-.fact {
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+.fchip,
+.fchip-button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+.fchip {
+  border: 1.5px solid var(--line-strong);
   background: var(--surface);
 }
 
-.fact-row,
-.fact-button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* Long Telugu labels wrap the value under the name instead of pushing it past the card edge. */
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-}
-
-.fact-name {
-  flex: 1 1 8em;
-  min-width: 0;
-}
-
-.fact-button {
-  border: 0;
-  background: transparent;
-  text-align: left;
-  border-radius: var(--r-md);
-}
-
-.fact-button:hover {
-  background: var(--surface-2);
-}
-
-.fact.is-asking {
-  border-color: var(--accent);
-  border-left: 6px solid var(--accent);
+/* The state is always written out with an icon; the colours only repeat it. */
+.fchip-asking {
+  border: 2px solid var(--accent);
   background: var(--accent-soft);
 }
 
-.fact.is-confirmed {
+.fchip-heard {
+  border-style: dashed;
+  border-color: var(--heard);
+  background: var(--heard-bg);
+}
+
+.fchip-confirmed {
   border-color: var(--confirmed);
+  background: var(--confirmed-bg);
 }
 
-.fact-name {
+.fchip:has(.fchip-button) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.fchip-button {
+  border: 1.5px solid var(--confirmed);
+  background: var(--confirmed-bg);
+  color: var(--text);
+  text-align: left;
+}
+
+.fchip-button:hover {
+  border-width: 2px;
+}
+
+.fchip-name {
+  font-weight: 700;
+}
+
+.fchip-value {
   font-weight: 800;
-  font-size: 18px;
 }
 
-.fact-name .bi-gloss {
-  font-weight: 400;
-  font-size: 15px;
+.fchip-was {
+  font-size: var(--fs-sm);
+  color: var(--muted-text);
 }
 
-.fact-side {
-  margin-left: auto;
-  max-width: 100%;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+.fchip-status {
+  display: inline-flex;
+  align-items: center;
   gap: var(--sp-1);
-  text-align: right;
+  font-size: var(--fs-sm);
+  color: var(--muted-text);
 }
 
-.fact-value {
-  font-weight: 800;
-}
-
-.value-heard {
-  color: var(--heard);
-}
-
-.value-confirmed {
+.fchip-confirmed .fchip-status,
+.fchip-button .fchip-status {
   color: var(--confirmed);
 }
 
-.value-missing {
+.fchip-heard .fchip-status {
+  color: var(--heard);
+}
+
+.fchip-empty .fchip-status,
+.fchip-skipped .fchip-status {
   color: var(--missing);
 }
 
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 10px;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -113,7 +118,7 @@
 }
 
 .status .bi-gloss {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: inherit;
   opacity: 0.85;
 }
@@ -121,6 +126,11 @@
 .status-missing {
   border: 1.5px solid var(--missing);
   color: var(--missing);
+}
+
+.status-asking {
+  border: 1.5px solid var(--heard);
+  color: var(--heard);
 }
 
 .status-heard {
@@ -140,25 +150,25 @@
   display: flex;
   align-items: baseline;
   gap: var(--sp-2);
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--muted-text);
 }
 
 .counter strong {
-  font-size: 22px;
+  font-size: var(--fs-lg);
   color: var(--text);
 }
 
 .tally {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tally-item {
-  padding: 2px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 .tone-yes {
@@ -182,7 +192,7 @@
   padding: var(--sp-3);
   border-radius: var(--r-sm);
   background: var(--surface-2);
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--muted-text);
   margin-bottom: var(--sp-3);
 }
@@ -190,7 +200,7 @@
 .rules-note svg {
   flex: none;
   color: var(--text);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .empty {
@@ -205,7 +215,7 @@
   color: var(--muted-text);
 }
 
-.empty .bi-stack {
+.empty .bi {
   align-items: center;
 }
 
@@ -218,7 +228,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 15px;
+  font-size: var(--fs-md);
 }
 
 .verdicts {
@@ -242,12 +252,12 @@
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
-  font-size: 24px;
+  font-size: var(--fs-xl);
   font-weight: 800;
 }
 
 .badge .bi-gloss {
-  font-size: 16px;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: inherit;
 }
@@ -296,13 +306,13 @@
 }
 
 .verdict-title h3 {
-  font-size: 20px;
+  font-size: var(--fs-lg);
 }
 
 .how summary {
   cursor: pointer;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--muted-text);
 }
 
@@ -320,7 +330,7 @@
   grid-template-columns: 22px auto minmax(0, 1fr);
   gap: var(--sp-2);
   align-items: start;
-  font-size: 16px;
+  font-size: var(--fs-md);
 }
 
 .trace-mark {
@@ -330,7 +340,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .trace-pass .trace-mark {
@@ -350,7 +360,7 @@
 
 .rule-id {
   font-weight: 700;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 6px;
   background: var(--surface-2);
 }
@@ -361,16 +371,16 @@
 }
 
 .trace-value {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--muted-text);
 }
 
 .verdict-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px var(--sp-3);
+  gap: 4px var(--sp-3);
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-md);
 }
 
 .verdict-facts dt {
@@ -382,7 +392,7 @@
 }
 
 .source {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--muted-text);
   overflow-wrap: anywhere;
 }
@@ -418,5 +428,5 @@
   border: 1px solid var(--line);
   white-space: pre-wrap;
   font-family: inherit;
-  font-size: 15px;
+  font-size: var(--fs-md);
 }

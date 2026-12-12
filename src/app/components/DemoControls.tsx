@@ -1,15 +1,17 @@
 /**
  * @name DemoControls.tsx
- * @functionality Prototype controls: scripted callers and the mic-blocked toggle (not part of the product).
+ * @functionality Prototype controls, collapsed under "Demo scenarios" (open on load with ?demo=1): scripted callers and the mic-blocked toggle, not part of the product.
  * @layer app (UI)
- * @see D33
+ * @see D33, D66 (3)
  */
+import { useMemo } from 'react';
 import type { JSX } from 'react';
 import type { Lang } from '../../domain/types';
 import type { DemoPathId } from '../../i18n/samples';
 import { DEMO_PATHS } from '../../i18n/samples';
+import { demoRequested } from '../config';
 import type { DemoState } from '../hooks/useSession';
-import { MicOffIcon } from './Icons';
+import { ChevronIcon, MicOffIcon } from './Icons';
 import { label } from './text';
 
 interface DemoControlsProps {
@@ -24,14 +26,15 @@ interface DemoControlsProps {
  * each mic tap plays the next answer through the same SimulatedInput port a microphone uses.
  */
 export function DemoControls({ demo, lang, onChoose, onToggleMic }: DemoControlsProps): JSX.Element {
+  // Read once: the section stays as she leaves it after that.
+  const openOnLoad = useMemo(() => demoRequested(window.location.search), []);
   return (
-    <section className="demo" aria-labelledby="demo-title">
-      <p className="demo-head">
-        <strong id="demo-title" className="label-caps">
-          {label('ui_demo_title', lang)}
-        </strong>{' '}
-        <span className="muted">{label('ui_demo_note', lang)}</span>
-      </p>
+    <details className="demo" open={openOnLoad}>
+      <summary className="demo-summary">
+        <ChevronIcon size={18} />
+        <span>{label('ui_demo_scenarios', lang)}</span>
+      </summary>
+      <p className="demo-note">{label('ui_demo_note', lang)}</p>
       <div className="demo-paths">
         <button type="button" className="demo-chip" aria-pressed={demo.path === null && !demo.micBlocked} onClick={() => { onChoose(null); }}>
           {label('demo_none', lang)}
@@ -54,6 +57,6 @@ export function DemoControls({ demo, lang, onChoose, onToggleMic }: DemoControls
           {label('demo_mic_blocked', lang)}
         </button>
       </div>
-    </section>
+    </details>
   );
 }

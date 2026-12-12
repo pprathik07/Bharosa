@@ -111,7 +111,8 @@ interface SchemesColumnProps {
   cards: readonly ResultCard[];
   sms: SmsPreview | null;
   schemeNames: readonly string[];
-  sessionsWithScheme: number;
+  /** Null where the page keeps no count (/call): the counter is left out rather than showing a false 0. */
+  sessionsWithScheme: number | null;
   lang: Lang;
 }
 
@@ -142,7 +143,7 @@ export function SchemesColumn({ cards, sms, schemeNames, sessionsWithScheme, lan
       {cards.length === 0 ? (
         <div className="empty">
           <DocIcon size={30} />
-          <Bi k="ui_results_empty" lang={lang} layout="stack" />
+          <Bi k="ui_results_empty" lang={lang} />
           <ul className="empty-schemes">
             {schemeNames.map((name) => (
               <li key={name}>{name}</li>
@@ -157,10 +158,12 @@ export function SchemesColumn({ cards, sms, schemeNames, sessionsWithScheme, lan
         </div>
       )}
       {sms !== null && <Sms preview={sms} lang={lang} />}
-      <p className="counter">
-        <Bi k="ui_sessions_found" lang={lang} />
-        <strong>{sessionsWithScheme}</strong>
-      </p>
+      {sessionsWithScheme !== null && (
+        <p className="counter">
+          <Bi k="ui_sessions_found" lang={lang} />
+          <strong>{sessionsWithScheme}</strong>
+        </p>
+      )}
     </section>
   );
 }
