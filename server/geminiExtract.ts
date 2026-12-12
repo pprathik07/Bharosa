@@ -24,7 +24,7 @@ export const GEMINI_SCHEMA = {
       required: ['age', 'maritalStatus', 'childrenCount', 'childAges', 'landAcres', 'monthlyIncome', 'rationCard', 'occupation'],
       properties: {
         age: nullable('INTEGER'),
-        maritalStatus: { type: 'STRING', enum: ['widowed', 'married', 'single'], nullable: true },
+        maritalStatus: { type: 'STRING', enum: ['widowed', 'married', 'separated', 'divorced', 'single'], nullable: true },
         childrenCount: nullable('INTEGER'),
         childAges: { type: 'ARRAY', items: { type: 'INTEGER' } },
         landAcres: nullable('NUMBER'),

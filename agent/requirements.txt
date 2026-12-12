@@ -1,0 +1,11 @@
+# @name requirements.txt
+# @functionality Python packages for the LiveKit call worker (agent/bharosa_agent.py). The tests need none of these.
+# Python 3.11-3.13 (livekit-agents wheels; 3.14 is not yet confirmed). See docs/voice-call.md (Running it), D61.
+# No LLM plugin on purpose: the call has no model in its loop (D46, D49).
+# Pinned 8 Dec 2026 to the versions that installed on CPython 3.12.14 (Windows). livekit-agents 1.9.1
+# itself depends on a model vendor's SDK; this agent never imports it or builds a model (agentPurity test).
+livekit-agents[sarvam,cartesia,silero]==1.9.1
+livekit-plugins-sarvam==1.9.1
+livekit-plugins-cartesia==1.9.1
+livekit-plugins-silero==1.9.1
+livekit==1.2.1

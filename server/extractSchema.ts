@@ -29,7 +29,7 @@ export const OUTPUT_SCHEMA = {
       required: ['age', 'maritalStatus', 'childrenCount', 'childAges', 'landAcres', 'monthlyIncome', 'rationCard', 'occupation'],
       properties: {
         age: nullable('integer'),
-        maritalStatus: { anyOf: [{ type: 'string', enum: ['widowed', 'married', 'single'] }, { type: 'null' }] },
+        maritalStatus: { anyOf: [{ type: 'string', enum: ['widowed', 'married', 'separated', 'divorced', 'single'] }, { type: 'null' }] },
         childrenCount: nullable('integer'),
         childAges: { type: 'array', items: { type: 'integer' } },
         landAcres: nullable('number'),
@@ -45,7 +45,9 @@ export const SYSTEM_PROMPT = [
   'You extract facts from one short sentence a person said about herself, in Telugu, Hindi, English or a mix.',
   'Return only facts she stated. Use null for anything not stated; never guess or infer.',
   'Numbers may be spoken as words in any of the three languages; convert them to digits.',
-  'monthlyIncome is rupees per month (convert a yearly figure by dividing by 12, rounded down).',
+  'monthlyIncome is rupees per month; if she gave a daily, weekly or yearly figure, use null (never convert).',
+  'maritalStatus is widowed only if her husband or wife died; separated if they left or live apart; divorced; single if never married.',
+  'age is her own age only; never use the age of her husband, child or another person.',
   'landAcres is land she owns, in acres; "no land" is 0.',
   'occupation is a short lowercase English label with underscores, e.g. daily_wage, farmer, tailor.',
   'childAges lists only ages she said; leave it empty if none were said.',
@@ -55,7 +57,7 @@ export const SYSTEM_PROMPT = [
 
 interface ModelFacts {
   age: number | null;
-  maritalStatus: 'widowed' | 'married' | 'single' | null;
+  maritalStatus: 'widowed' | 'married' | 'separated' | 'divorced' | 'single' | null;
   childrenCount: number | null;
   childAges: number[];
   landAcres: number | null;
