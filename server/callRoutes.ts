@@ -13,18 +13,26 @@ import { newCallGrant } from './livekitToken';
 export const CALL_STATUS_PATH = '/api/call/status';
 export const TOKEN_PATH = '/api/livekit/token';
 const TURN_HEALTH_TIMEOUT_MS = 1000;
+/** How long the page waits for Bharosa to join the room before it says so (D83). */
+export const DEFAULT_AGENT_WAIT_SECONDS = 15;
 
 export interface CallConfig {
   enabled: boolean;
   keys: LiveKitKeys | null;
   turnHealthUrl: string;
+  agentWaitSeconds: number;
 }
+
+/** What stops the call, so the page can say it plainly (D83); null when the call is ready. */
+export type CallBlocker = 'keys' | 'turn' | null;
 
 export interface CallStatus {
   enabled: boolean;
   livekitKeys: boolean;
   turnService: boolean;
   ready: boolean;
+  blocker: CallBlocker;
+  agentWaitSeconds: number;
 }
 
 const filled = (value: string | undefined): value is string => value !== undefined && value.trim() !== '';
@@ -34,7 +42,12 @@ export function callConfig(env: Readonly<Record<string, string | undefined>>): C
   const { LIVEKIT_URL: url, LIVEKIT_API_KEY: apiKey, LIVEKIT_API_SECRET: apiSecret } = env;
   const keys = filled(url) && filled(apiKey) && filled(apiSecret) ? { url: url.trim(), apiKey: apiKey.trim(), apiSecret: apiSecret.trim() } : null;
   const port = filled(env.TURN_PORT) ? env.TURN_PORT.trim() : '8787';
-  return { enabled: env.CALL_ENABLED?.trim().toLowerCase() === 'true', keys, turnHealthUrl: `http://127.0.0.1:${port}/health` };
+  return { enabled: env.CALL_ENABLED?.trim().toLowerCase() === 'true', keys, turnHealthUrl: `http://127.0.0.1:${port}/health`, agentWaitSeconds: waitSeconds(env.CALL_AGENT_WAIT_SECONDS) };
+}
+
+function waitSeconds(value: string | undefined): number {
+  const seconds = Number(value?.trim());
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : DEFAULT_AGENT_WAIT_SECONDS;
 }
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
@@ -51,7 +64,8 @@ async function turnServiceUp(url: string, fetchFn: FetchFn): Promise<boolean> {
 export async function callStatus(config: CallConfig, fetchFn: FetchFn = fetch): Promise<CallStatus> {
   const turnService = await turnServiceUp(config.turnHealthUrl, fetchFn);
   const livekitKeys = config.keys !== null;
-  return { enabled: config.enabled, livekitKeys, turnService, ready: config.enabled && livekitKeys && turnService };
+  const blocker: CallBlocker = !config.enabled || !livekitKeys ? 'keys' : turnService ? null : 'turn';
+  return { enabled: config.enabled, livekitKeys, turnService, ready: blocker === null, blocker, agentWaitSeconds: config.agentWaitSeconds };
 }
 
 export async function handleCallStatus(res: ServerResponse, config: CallConfig): Promise<void> {

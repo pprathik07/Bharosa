@@ -2,7 +2,7 @@
  * @name engine.ts
  * @functionality Maps one `/turn` event onto the same reducer the web app uses (channel 'call') and turns its effects into lines and a view.
  * @layer turnservice
- * @see docs/voice-call.md (event mapping), docs/decisions.md D46, D49, D61
+ * @see docs/voice-call.md (event mapping), docs/decisions.md D46, D49, D61, D94, D95
  */
 import type { CallLine, CallView, TurnRequest, TurnResponse } from '../../src/conversation/callContract';
 import type { ClipManifest } from '../../src/conversation/clips';
@@ -12,10 +12,12 @@ import type { Effect } from '../../src/conversation/effects';
 import type { SessionEvent } from '../../src/conversation/events';
 import type { MachineContext } from '../../src/conversation/machine';
 import { reduce } from '../../src/conversation/machine';
+import { smoothEffects } from '../../src/conversation/smoothLines';
 import { initialState } from '../../src/conversation/state';
 import type { PhraseKey, SpokenLine } from '../../src/domain/outputs';
 import type { Lang } from '../../src/domain/types';
 import type { LogEvent } from '../../src/ports/logger';
+import { mergeAcknowledgements } from './callLines';
 import type { CallSession, DailyCallCount, SessionStore } from './sessions';
 
 /** Two silences in a row (outside the read-back) end the call politely (D51). */
@@ -57,7 +59,7 @@ function runEffects(session: CallSession, effects: readonly Effect[], log: TurnD
 function step(session: CallSession, event: SessionEvent, deps: TurnDeps): Step {
   const next = reduce(session.state, event, deps.ctx);
   session.state = next.state;
-  const lines = runEffects(session, next.effects, deps.log);
+  const lines = runEffects(session, smoothEffects(next.effects, deps.ctx.phrase, next.state.lang), deps.log);
   return { lines, end: next.state.state === 'CLOSED' };
 }
 
@@ -98,7 +100,7 @@ function onEvent(session: CallSession, event: TurnRequest['event'], deps: TurnDe
 }
 
 function respond(id: string, session: CallSession, result: Step, deps: TurnDeps): TurnResponse {
-  const lines = result.lines.map((line) => toCallLine(line, deps.clips));
+  const lines = mergeAcknowledgements(result.lines.map((line) => toCallLine(line, deps.clips)));
   const { state } = session;
   // Time-up, the silence close and the daily cap end the call outside the reducer; the page must still
   // see a closed call, or Bharosa leaving reads as a dropped line (D64).

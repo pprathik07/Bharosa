@@ -65,7 +65,9 @@ describe('a scripted call through /turn', () => {
     expect(readback.state).toBe('READBACK');
     const results = send(deps, say(A.readbackOk));
     expect(results.view.results).toHaveLength(5);
-    expect(keys(results).filter((k) => k.startsWith('call_result_'))).toHaveLength(5);
+    // D123: the summary, then a verdict only for schemes she qualifies or may qualify for.
+    expect(keys(results)[0]).toBe('results_summary');
+    expect(keys(results)).not.toContain('call_result_not');
     expect(results.view.facts.length).toBeGreaterThan(0);
   });
 

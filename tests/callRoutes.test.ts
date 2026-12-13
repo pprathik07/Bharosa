@@ -27,7 +27,7 @@ describe('call gating', () => {
   it('is ready only when enabled, keyed and the turn service answers', async () => {
     const on = callConfig({ ...KEYS, CALL_ENABLED: 'true', TURN_PORT: '9999' });
     expect(on.turnHealthUrl).toBe('http://127.0.0.1:9999/health');
-    expect(await callStatus(on, up)).toEqual({ enabled: true, livekitKeys: true, turnService: true, ready: true });
+    expect(await callStatus(on, up)).toEqual({ enabled: true, livekitKeys: true, turnService: true, ready: true, blocker: null, agentWaitSeconds: 15 });
     expect((await callStatus(on, down)).ready).toBe(false);
     expect((await callStatus(callConfig(KEYS), up)).ready).toBe(false);
     expect((await callStatus(callConfig({ CALL_ENABLED: 'true' }), up)).ready).toBe(false);

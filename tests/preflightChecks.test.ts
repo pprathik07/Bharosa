@@ -71,6 +71,8 @@ describe('preflight clips and python', () => {
 describe('recordingCheck (D74)', () => {
   it('warns while calls are recorded, and is ok when they are not', () => {
     expect(recordingCheck({ RECORD_CALLS: 'true' }).level).toBe('warn');
+    expect(recordingCheck({ RECORD_CALLS: 'true' }).note).toBe('recording is ON: say so in the disclosure');
+    expect(recordingCheck({}).level).toBe('ok');
     expect(recordingCheck({ RECORD_CALLS: 'false' }).level).toBe('ok');
     expect(recordingCheck({}).level).toBe('ok');
   });

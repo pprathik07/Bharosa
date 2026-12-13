@@ -44,7 +44,10 @@ function upToReadback(send: (event: TurnRequest['event']) => TurnResponse, heard
   send({ type: 'START' });
   send(say(caseInputs.sampleSentence));
   send(say(heardAge));
-  for (const answer of [A.maritalStatus, A.children, A.landAcres, A.monthlyIncome]) send(say(answer));
+  send(say(A.maritalStatus));
+  // With the misheard age, her children's true ages look too old and are asked once; her repeat is kept (D86).
+  if (send(say(A.children)).view.currentFact === 'children') send(say(A.children));
+  for (const answer of [A.landAcres, A.monthlyIncome]) send(say(answer));
   return send(say(A.rationCard));
 }
 
@@ -64,7 +67,8 @@ describe('a misheard age is caught at the read-back (D65)', () => {
     const send = caller('mishear-accepted');
     const readback = upToReadback(send, String(HEARD));
     expect(readback.state).toBe('READBACK');
-    const ageLine = readback.lines.find((line) => line.key === 'readback_line' && line.text.includes(String(HEARD)));
+    // The read-back speaks each fact as a sentence (D94); the age line still carries the misheard number.
+    const ageLine = readback.lines.find((line) => line.key === 'readback_age' && line.text.includes(String(HEARD)));
     expect(ageLine).toBeDefined();
     expect(verdict(send(say(A.readbackOk)))).toBe('QUALIFIES');
   });

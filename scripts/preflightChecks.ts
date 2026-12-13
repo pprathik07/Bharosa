@@ -49,7 +49,7 @@ export function keyChecks(server: Env, agent: Env): Check[] {
 /** A recorded call keeps her voice in the owner's LiveKit project, so it is always called out (D74). */
 export function recordingCheck(agent: Env): Check {
   const on = (agent.RECORD_CALLS ?? '').trim().toLowerCase() === 'true';
-  return { name: 'call recording (RECORD_CALLS)', level: on ? 'warn' : 'ok', note: on ? 'on: LiveKit keeps call audio and transcripts; your own test calls only until the disclosure says so' : '' };
+  return { name: 'call recording (RECORD_CALLS)', level: on ? 'warn' : 'ok', note: on ? 'recording is ON: say so in the disclosure' : '' };
 }
 
 /** Two empty URLs are equal but prove nothing, so an empty one is missing, never a green. */
