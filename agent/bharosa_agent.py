@@ -2,9 +2,9 @@
 @name bharosa_agent.py
 @functionality LiveKit worker: joins a room, hears her with Sarvam, sends each turn to /turn, and says only the lines /turn returns (Cartesia, Sarvam Bulbul backup, or an approved clip). No LLM.
 @layer agent (speech adapter only)
-@see docs/voice-call.md, docs/decisions.md D46, D47, D49, D50, D51, D61
+@see docs/voice-call.md, docs/decisions.md D46, D47, D49, D50, D51, D61, D115, D121
 
-Run (after `npm run turn`):  python bharosa_agent.py dev
+Run (after `npm run turn`):  python bharosa_agent.py start
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Optional
 
 from livekit import rtc
-from livekit.agents import Agent, AgentSession, JobContext, JobProcess, StopResponse, WorkerOptions, cli
+from livekit.agents import Agent, AgentSession, AudioConfig, BackgroundAudioPlayer, BuiltinAudioClip, JobContext, JobProcess, StopResponse, WorkerOptions, cli
 from livekit.agents import stt as lk_stt
 from livekit.agents import tts as lk_tts
 from livekit.agents.llm import ChatContext, ChatMessage
@@ -28,15 +28,15 @@ from livekit.plugins import cartesia, sarvam, silero
 from bharosa_call.caps import OneShotTimer, TtsBudget, silence_counts
 from bharosa_call.clips import PcmClip, read_clip
 from bharosa_call.echo import EchoGuard
-from bharosa_call.config import AGENT_LOG_LEVEL, AgentConfig, load_env_file, startup_problem
+from bharosa_call.config import AGENT_LOG_LEVEL, DEFAULT_SARVAM_PACE, SARVAM_LANG, AgentConfig, load_env_file, startup_problem
 from bharosa_call.flow import CallFlow, Plan, Utterance
+from bharosa_call.recogniser import build_stt
 from bharosa_call.speaking import queue_lines
 from bharosa_call.timing import CallTimings, TurnClock, turn_line
 from bharosa_call.turn_client import TurnClient
 
 VIEW_TOPIC = "bharosa.view"
 TYPED_TOPIC = "bharosa.typed"
-SARVAM_LANG = {"te": "te-IN", "hi": "hi-IN", "en": "en-IN"}
 RUN_COMMANDS = frozenset({"dev", "start", "console", "connect"})
 
 # Logs say what happened, never what she said (N8).
@@ -73,11 +73,15 @@ class Voices:
     def __init__(self, cfg: AgentConfig, lang: str) -> None:
         self._cfg = cfg
         self._lang = lang
-        self.cartesia = cartesia.TTS(model=cfg.cartesia_model, voice=cfg.voice_for(lang), language=lang)
+        # Pace settings are passed only when set, so empty settings keep each provider's own pace (D91).
+        pace: dict[str, Any] = {} if cfg.cartesia_speed is None else {"speed": cfg.cartesia_speed}
+        self.cartesia = cartesia.TTS(model=cfg.cartesia_model, voice=cfg.voice_for(lang), language=lang, **pace)
         speaker = cfg.sarvam_speakers.get(lang)
         bulbul_options: dict[str, Any] = {"model": cfg.sarvam_tts_model, "target_language_code": SARVAM_LANG[lang]}
         if speaker:
             bulbul_options["speaker"] = speaker
+        if cfg.sarvam_pace != DEFAULT_SARVAM_PACE:
+            bulbul_options["pace"] = cfg.sarvam_pace
         self.bulbul = sarvam.TTS(**bulbul_options)
         self.adapter = lk_tts.FallbackAdapter([self.cartesia, self.bulbul])
 
@@ -112,8 +116,12 @@ class Call:
         self.timings = CallTimings()
         self.listen_lang = lang
         self.echo = EchoGuard(time.monotonic)
+        # Bharosa's lines still playing or waiting to play, stopped when she is heard (D104).
+        self.live_lines: list[Any] = []
         # Whether her current turn began while Bharosa was speaking (D76).
         self.began_over_agent = False
+        # When her current turn began, on the echo guard's clock: echo is judged as of then (D121).
+        self.turn_began_at: Optional[float] = None
         # LiveKit's own resolved endpointing; a language with no setting goes back to it (D63).
         self.endpointing_default = dict(session.options.endpointing)
 
@@ -160,11 +168,23 @@ class Call:
         self.report_timings()
 
     def say(self, line: Utterance) -> Any:
-        self.echo.spoke(line.text)
         clip = read_clip(self.cfg.clips_dir, line.clip)
         if clip is not None:
-            return self.session.say(line.text, audio=clip_frames(clip), allow_interruptions=line.interruptible)
-        return self.session.say(line.text, allow_interruptions=line.interruptible)
+            handle = self.session.say(line.text, audio=clip_frames(clip), allow_interruptions=line.interruptible)
+        else:
+            handle = self.session.say(line.text, allow_interruptions=line.interruptible)
+        # Its words can be echo only while it actually plays and just after (D104).
+        spoken = self.echo.spoke(line.text, started=lambda: bool(handle.scheduled))
+        handle.add_done_callback(lambda _done: spoken.finish())
+        self.live_lines.append(handle)
+        return handle
+
+    def drop_stale_lines(self) -> None:
+        """She has just been heard: the rest of Bharosa's earlier lines would only delay the reply (D104)."""
+        for handle in self.live_lines:
+            if not handle.done() and handle.allow_interruptions:
+                handle.interrupt()
+        self.live_lines = [handle for handle in self.live_lines if not handle.done()]
 
     async def leave(self, queued: "asyncio.Task[list[Any]]") -> None:
         self.silence.disarm()
@@ -174,7 +194,7 @@ class Call:
 
     async def on_speech(self, text: str) -> None:
         """Her spoken turn, unless it is only Bharosa's own words coming back through her speaker (D76)."""
-        if self.echo.is_echo(text, self.began_over_agent):
+        if self.echo.is_echo(text, self.began_over_agent, self.turn_began_at):
             log.info("echo turn dropped")
             if self.session.agent_state == "listening":
                 self.silence.arm()
@@ -184,6 +204,7 @@ class Call:
     async def on_text(self, text: str, channel: str) -> None:
         self.silence.disarm()
         if text:
+            self.drop_stale_lines()
             await self.run(await self.flow.transcript(text, channel))
 
     async def on_silence(self) -> None:
@@ -222,15 +243,6 @@ def prewarm(proc: JobProcess) -> None:
     proc.userdata["vad"] = silero.VAD.load()
 
 
-def build_stt(cfg: AgentConfig) -> lk_stt.STT:
-    options: dict[str, Any] = {"model": cfg.stt_model, "mode": cfg.stt_mode, "language": cfg.stt_language}
-    if cfg.stt_keyterms:
-        options["keyterms"] = list(cfg.stt_keyterms)
-    if cfg.stt_prompt:
-        options["prompt"] = cfg.stt_prompt
-    return sarvam.STT(**options)
-
-
 async def entrypoint(ctx: JobContext) -> None:
     cfg = AgentConfig.from_env(os.environ)
     await ctx.connect()
@@ -239,7 +251,7 @@ async def entrypoint(ctx: JobContext) -> None:
     voices = Voices(cfg, lang)
     turn_handling = cfg.turn_handling_for(lang)
     session = AgentSession(
-        stt=build_stt(cfg),
+        stt=build_stt(cfg, lang),
         tts=voices.adapter,
         vad=ctx.proc.userdata["vad"],
         **({"turn_handling": turn_handling} if turn_handling else {}),
@@ -266,8 +278,12 @@ async def entrypoint(ctx: JobContext) -> None:
         if ev.new_state == "speaking":
             call.silence.disarm()
             call.began_over_agent = session.agent_state == "speaking"
+            call.turn_began_at = time.monotonic()
         if ev.old_state == "speaking" and ev.new_state == "listening":
             call.clock.speech_ended(getattr(ev, "speech_timestamp", None))
+            # If no turn follows her speech, the silence re-ask speaks instead of dead air (D115).
+            if silence_counts(session.agent_state, flow.ended, caller_has_mic(participant)):
+                call.silence.arm()
 
     @session.on("user_input_transcribed")
     def _transcribed(ev: Any) -> None:
@@ -305,6 +321,10 @@ async def entrypoint(ctx: JobContext) -> None:
     log.info("call started")
     # The owner's switch (D74): true keeps the call's audio and transcript in the owner's LiveKit project.
     await session.start(agent=BharosaAgent(call), room=ctx.room, record=cfg.record_calls)
+    if cfg.thinking_sound:
+        # Off by default (D91): a soft keyboard clip while a reply is prepared, so a pause never sounds dead.
+        player = BackgroundAudioPlayer(thinking_sound=[AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING, volume=0.5)])
+        await player.start(room=ctx.room, agent_session=session)
 
 
 if __name__ == "__main__":

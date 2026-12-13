@@ -158,6 +158,9 @@ class ScriptedCallTest(unittest.TestCase):
         voice.play(await call.transcript(str(heard), "speech"))
         for fact in ("maritalStatus", "children", "landAcres", "monthlyIncome"):
             voice.play(await call.transcript(answers[fact], "speech"))
+            # D86: with the misheard age her children look too old and are asked once; her repeat is kept.
+            if voice.views[-1]["currentFact"] == fact:
+                voice.play(await call.transcript(answers[fact], "speech"))
         before = len(voice.texts)
         voice.play(await call.transcript(answers["rationCard"], "speech"))
         self.assertEqual(voice.views[-1]["state"], "READBACK")

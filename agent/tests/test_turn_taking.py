@@ -2,7 +2,7 @@
 @name test_turn_taking.py
 @functionality Her turn ends when she has finished (dynamic endpointing defaults) and Bharosa's own voice coming back is never an answer (echo guard).
 @layer agent tests (stdlib unittest, no keys, no LiveKit)
-@see docs/decisions.md D76
+@see docs/decisions.md D76, D104
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 
 from bharosa_call.config import CALL_ENDPOINTING, AgentConfig
-from bharosa_call.echo import ECHO_WINDOW_SECONDS, EchoGuard
+from bharosa_call.echo import ECHO_TAIL_SECONDS, ECHO_WINDOW_SECONDS, EchoGuard
 
 TOKEN = "t" * 32
 QUESTION = "How many children do you have, and how old is each?"
@@ -61,3 +61,73 @@ class EchoGuardTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EchoGuardPlayoutTest(unittest.TestCase):
+    """D104: only words Bharosa has actually played, and only until shortly after, can be echo."""
+
+    PROMPT = "If something is wrong, say its name and the right value. If it is all right, say go ahead."
+
+    def setUp(self) -> None:
+        self.now = 100.0
+        self.guard = EchoGuard(lambda: self.now)
+
+    def test_a_queued_line_that_has_not_played_is_not_echo(self) -> None:
+        started = False
+        self.guard.spoke(self.PROMPT, started=lambda: started)
+        self.assertFalse(self.guard.is_echo("go ahead", started_while_speaking=True))
+        started = True
+        self.assertTrue(self.guard.is_echo("go ahead", started_while_speaking=True))
+
+    def test_a_line_finished_a_while_ago_is_not_echo(self) -> None:
+        line = self.guard.spoke(self.PROMPT)
+        line.finish()
+        self.now += ECHO_TAIL_SECONDS / 2
+        self.assertTrue(self.guard.is_echo("go ahead", started_while_speaking=True))
+        self.now += ECHO_TAIL_SECONDS
+        self.assertFalse(self.guard.is_echo("go ahead", started_while_speaking=True))
+
+    def test_the_owners_call_her_go_ahead_during_the_sorry_line_is_hers(self) -> None:
+        # 02:26: the previous prompt finished 4 s ago, "sorry" is playing, the new prompt waits its turn.
+        old_prompt = self.guard.spoke(self.PROMPT)
+        old_prompt.finish()
+        self.now += 4
+        self.guard.spoke("Sorry, I didn't understand that. Please say it another way.")
+        self.guard.spoke(self.PROMPT, started=lambda: False)
+        self.assertFalse(self.guard.is_echo("go ahead", started_while_speaking=True))
+        self.assertTrue(self.guard.is_echo("say it another way", started_while_speaking=True))
+
+
+class EchoGuardTurnStartTest(unittest.TestCase):
+    """D121: echo is judged as of when her turn began, since the turn reaches the guard only after endpointing."""
+
+    PROMPT = "How many acres of land do you own? Say zero if none."
+
+    def setUp(self) -> None:
+        self.now = 100.0
+        self.guard = EchoGuard(lambda: self.now)
+
+    def test_echo_of_a_line_end_is_dropped_when_the_turn_completes_late(self) -> None:
+        line = self.guard.spoke(self.PROMPT)
+        began = self.now  # her "turn" (the echo) began while the line played
+        self.now += 0.5
+        line.finish()
+        self.now += 2.5  # endpointing delay plus the final transcript
+        self.assertFalse(self.guard.is_echo("say zero if none", started_while_speaking=True))
+        self.assertTrue(self.guard.is_echo("say zero if none", started_while_speaking=True, began_at=began))
+
+    def test_a_line_finished_well_before_she_began_is_still_hers(self) -> None:
+        line = self.guard.spoke(self.PROMPT)
+        line.finish()
+        self.now += ECHO_TAIL_SECONDS + 1
+        self.assertFalse(self.guard.is_echo("zero", started_while_speaking=True, began_at=self.now))
+
+    def test_a_line_not_yet_played_is_never_echo(self) -> None:
+        self.guard.spoke(self.PROMPT, started=lambda: False)
+        self.assertFalse(self.guard.is_echo("zero", started_while_speaking=True, began_at=self.now))
+
+    def test_a_line_that_starts_during_her_turn_counts(self) -> None:
+        began = self.now
+        self.now += 1
+        self.guard.spoke(self.PROMPT)
+        self.assertTrue(self.guard.is_echo("zero if none", started_while_speaking=True, began_at=began))

@@ -13,11 +13,22 @@ from pathlib import Path
 from typing import Any, Mapping
 
 LANGS = ("te", "hi", "en")
+SARVAM_LANG = {"te": "te-IN", "hi": "hi-IN", "en": "en-IN"}
+# SARVAM_STT_LANGUAGE value meaning "the language she picked on /call" (D100).
+STT_FOLLOWS_CALL = "call"
 MIN_TOKEN_LENGTH = 16
 # LiveKit's DEBUG lines carry the spoken text, which holds her values; never log below INFO (D70, N8).
 AGENT_LOG_LEVEL = "INFO"
 # Sarvam accepts keyterms with this model only (docs.sarvam.ai speech-to-text, and the plugin's own check).
 KEYTERMS_MODELS = frozenset({"saaras:v4"})
+# The named speeds the installed Cartesia plugin accepts besides a number (TTSVoiceSpeed, plugin 1.9.1; D91).
+CARTESIA_SPEED_NAMES = frozenset({"slowest", "slow", "normal", "fast", "fastest"})
+# sonic-3 models take only a number in this range (plugin 1.9.1, models._is_sonic_3 and _check_generation_config; D114).
+SONIC_3_PREFIX = "sonic-3"
+SONIC_3_SPEED_MIN = 0.6
+SONIC_3_SPEED_MAX = 2.0
+# The Sarvam plugin's own default pace (plugin 1.9.1).
+DEFAULT_SARVAM_PACE = 1.0
 # LiveKit interruption strategies (D71); "auto" leaves the choice to LiveKit.
 INTERRUPTION_MODES = ("adaptive", "vad", "auto")
 # The worker cannot join a room or speak without these; checked before LiveKit starts so the owner
@@ -74,12 +85,45 @@ def _endpointing(env: Mapping[str, str]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _record_calls(env: Mapping[str, str]) -> bool:
-    """The owner's switch for LiveKit's call recording (D74); off unless set."""
-    value = env.get("RECORD_CALLS", "").strip().lower() or "false"
+def _flag(env: Mapping[str, str], name: str) -> bool:
+    """An owner's on/off switch, off unless set: RECORD_CALLS (D74), THINKING_SOUND (D91)."""
+    value = env.get(name, "").strip().lower() or "false"
     if value not in ("true", "false"):
-        raise ConfigError("RECORD_CALLS must be true or false")
+        raise ConfigError(f"{name} must be true or false")
     return value == "true"
+
+
+def _cartesia_speed(env: Mapping[str, str], model: str) -> float | str | None:
+    """Empty keeps Cartesia's own pace: the setting is not passed at all (D91)."""
+    value = env.get("CARTESIA_SPEED", "").strip().lower()
+    if not value:
+        return None
+    # The plugin refuses a speed name for sonic-3 only when a call starts; refuse it here instead (D114).
+    if model.startswith(SONIC_3_PREFIX):
+        try:
+            speed = float(value)
+        except ValueError:
+            speed = 0.0
+        if not SONIC_3_SPEED_MIN <= speed <= SONIC_3_SPEED_MAX:
+            raise ConfigError(f"CARTESIA_SPEED must be a number from {SONIC_3_SPEED_MIN} to {SONIC_3_SPEED_MAX} for {model} (1.0 is Cartesia's own pace), or empty")
+        return speed
+    if value in CARTESIA_SPEED_NAMES:
+        return value
+    try:
+        return float(value)
+    except ValueError:
+        raise ConfigError("CARTESIA_SPEED must be a number or slowest/slow/normal/fast/fastest, or empty for Cartesia's default") from None
+
+
+def _sarvam_pace(env: Mapping[str, str]) -> float:
+    value = env.get("SARVAM_TTS_PACE", "").strip()
+    try:
+        pace = float(value) if value else DEFAULT_SARVAM_PACE
+    except ValueError:
+        pace = 0.0
+    if pace <= 0:
+        raise ConfigError("SARVAM_TTS_PACE must be a number above 0, or empty for 1.0")
+    return pace
 
 
 def _interruption_mode(env: Mapping[str, str]) -> str:
@@ -135,6 +179,9 @@ class AgentConfig:
     endpointing: dict[str, dict[str, Any]] = field(default_factory=dict)
     interruption_mode: str = "adaptive"
     record_calls: bool = False
+    cartesia_speed: float | str | None = None
+    sarvam_pace: float = DEFAULT_SARVAM_PACE
+    thinking_sound: bool = False
 
     @staticmethod
     def from_env(env: Mapping[str, str]) -> AgentConfig:
@@ -147,6 +194,7 @@ class AgentConfig:
         lang = env.get("CALL_DEFAULT_LANG", "te").strip()
         keyterms = tuple(t.strip() for t in env.get("SARVAM_STT_KEYTERMS", "").split(",") if t.strip())
         stt_model = env.get("SARVAM_STT_MODEL", "saaras:v3").strip()
+        cartesia_model = env.get("CARTESIA_MODEL", "sonic-3.6-2026-08-27").strip()
         if keyterms and stt_model not in KEYTERMS_MODELS:
             # The Sarvam plugin raises at the start of every call otherwise (checked 8 Dec, plugin 1.9.1).
             raise ConfigError("SARVAM_STT_KEYTERMS needs SARVAM_STT_MODEL=saaras:v4 in agent/.env, or leave the keyterms empty")
@@ -160,9 +208,9 @@ class AgentConfig:
             turn_timeout_seconds=5.0,
             stt_model=stt_model,
             stt_mode=env.get("SARVAM_STT_MODE", "codemix").strip(),
-            stt_language=env.get("SARVAM_STT_LANGUAGE", "unknown").strip(),
+            stt_language=env.get("SARVAM_STT_LANGUAGE", "").strip() or STT_FOLLOWS_CALL,
             stt_keyterms=keyterms,
-            cartesia_model=env.get("CARTESIA_MODEL", "sonic-3.6-2026-08-27").strip(),
+            cartesia_model=cartesia_model,
             sarvam_tts_model=env.get("SARVAM_TTS_MODEL", "bulbul:v3").strip(),
             voices={k: v for k, v in voices.items() if v},
             sarvam_speakers={lang: s for lang in LANGS if (s := env.get(f"SARVAM_TTS_SPEAKER_{lang.upper()}", "").strip())},
@@ -170,7 +218,10 @@ class AgentConfig:
             stt_prompt=env.get("SARVAM_STT_PROMPT", "").strip() or None,
             endpointing=_endpointing(env),
             interruption_mode=_interruption_mode(env),
-            record_calls=_record_calls(env),
+            record_calls=_flag(env, "RECORD_CALLS"),
+            cartesia_speed=_cartesia_speed(env, cartesia_model),
+            sarvam_pace=_sarvam_pace(env),
+            thinking_sound=_flag(env, "THINKING_SOUND"),
         )
 
     def endpointing_for(self, lang: str) -> dict[str, Any]:
@@ -185,6 +236,12 @@ class AgentConfig:
         if endpointing := self.endpointing_for(lang):
             out["endpointing"] = endpointing
         return out
+
+    def stt_language_for(self, lang: str) -> str:
+        """The recogniser's language: the call's own by default, or the value the owner wrote (D100)."""
+        if self.stt_language == STT_FOLLOWS_CALL:
+            return SARVAM_LANG.get(lang, SARVAM_LANG[self.default_lang])
+        return self.stt_language
 
     def voice_for(self, lang: str) -> str:
         """Her language's voice, else any of the owner's voices: never an ID from elsewhere (N12)."""

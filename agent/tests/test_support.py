@@ -29,9 +29,17 @@ class ConfigTest(unittest.TestCase):
         with self.assertRaises(ConfigError):
             AgentConfig.from_env({"TURN_TOKEN": TOKEN})
 
+    def test_recogniser_listens_in_the_call_language(self) -> None:
+        cfg = AgentConfig.from_env({"TURN_TOKEN": TOKEN, "CARTESIA_VOICE_TE": "own-te"})
+        self.assertEqual([cfg.stt_language_for(lang) for lang in ("te", "hi", "en")], ["te-IN", "hi-IN", "en-IN"])
+        for written in ("unknown", "te-IN"):
+            fixed = AgentConfig.from_env({"TURN_TOKEN": TOKEN, "CARTESIA_VOICE_TE": "own-te", "SARVAM_STT_LANGUAGE": written})
+            self.assertEqual(fixed.stt_language_for("hi"), written)
+
     def test_defaults_and_voice_fallback(self) -> None:
         cfg = AgentConfig.from_env({"TURN_TOKEN": TOKEN, "CARTESIA_VOICE_HI": "own-hi"})
-        self.assertEqual((cfg.stt_model, cfg.stt_mode, cfg.stt_language), ("saaras:v3", "codemix", "unknown"))
+        # D100: the recogniser listens in the call's language unless the owner sets another value.
+        self.assertEqual((cfg.stt_model, cfg.stt_mode, cfg.stt_language), ("saaras:v3", "codemix", "call"))
         self.assertEqual((cfg.cartesia_model, cfg.sarvam_tts_model), ("sonic-3.6-2026-08-27", "bulbul:v3"))
         self.assertEqual((cfg.max_call_seconds, cfg.max_tts_chars, cfg.silence_seconds), (360, 6000, 8))
         self.assertEqual(cfg.default_lang, "te")
