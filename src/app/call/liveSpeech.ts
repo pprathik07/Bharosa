@@ -2,7 +2,7 @@
  * @name liveSpeech.ts
  * @functionality Who is speaking right now, and which transcription segment a stream of her words belongs to; display only.
  * @layer app (UI)
- * @see docs/voice-call.md (Call page), docs/decisions.md D72, D78
+ * @see docs/voice-call.md (Call page), docs/decisions.md D72, D78, D109 (2)
  */
 
 /** LiveKit Agents publishes both speakers' words on this text-stream topic. */
@@ -16,15 +16,23 @@ export interface Segment {
   final: boolean;
 }
 
+/** What LiveKit's agent says it is doing; `initializing` and anything unknown count as `other`. */
+export type AgentActivity = 'listening' | 'thinking' | 'speaking' | 'other';
+
 export interface LiveSpeech {
-  agentSpeaking: boolean;
+  agent: AgentActivity;
   callerSpeaking: boolean;
 }
 
-export const QUIET: LiveSpeech = { agentSpeaking: false, callerSpeaking: false };
+export const QUIET: LiveSpeech = { agent: 'other', callerSpeaking: false };
+
+export function agentActivity(attributes: Readonly<Record<string, string>>): AgentActivity {
+  const state = attributes[AGENT_STATE];
+  return state === 'listening' || state === 'thinking' || state === 'speaking' ? state : 'other';
+}
 
 export function agentIsSpeaking(attributes: Readonly<Record<string, string>>): boolean {
-  return attributes[AGENT_STATE] === 'speaking';
+  return agentActivity(attributes) === 'speaking';
 }
 
 export function segmentOf(attributes: Readonly<Record<string, string>> | undefined, streamId: string): Segment {

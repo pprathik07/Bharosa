@@ -8,6 +8,7 @@ import type { JSX } from 'react';
 import type { PhraseKey, PhraseParams } from '../../domain/outputs';
 import type { Lang } from '../../domain/types';
 import { gloss, label } from './text';
+import { bi, cx } from './ui';
 
 interface BiProps {
   k: PhraseKey;
@@ -20,12 +21,10 @@ interface BiProps {
 export function Bi({ k, lang, params, className }: BiProps): JSX.Element {
   const english = gloss(k, lang, params);
   return (
-    <span className={`bi${className === undefined ? '' : ` ${className}`}`}>
-      <span className="bi-main" lang={lang}>
-        {label(k, lang, params)}
-      </span>
+    <span className={cx(bi, className)}>
+      <span lang={lang}>{label(k, lang, params)}</span>
       {english !== null && (
-        <span className="bi-gloss" lang="en">
+        <span className="gloss" lang="en">
           {english}
         </span>
       )}

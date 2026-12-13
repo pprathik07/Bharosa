@@ -8,6 +8,7 @@ import { Component } from 'react';
 import type { ErrorInfo, JSX, ReactNode } from 'react';
 import { DEFAULT_LANG } from '../config';
 import { Bi } from './Bi';
+import { buttonPrimary } from './ui';
 
 interface CrashBoundaryProps {
   children: ReactNode;
@@ -36,11 +37,11 @@ export class CrashBoundary extends Component<CrashBoundaryProps, CrashBoundarySt
 
 function CrashScreen(): JSX.Element {
   return (
-    <main className="data-error" role="alert">
-      <h1>
+    <main className="mx-auto grid max-w-3xl justify-items-start gap-4 p-6" role="alert">
+      <h1 className="text-xl font-extrabold text-not">
         <Bi k="ui_internal_error" lang={DEFAULT_LANG} />
       </h1>
-      <a className="button-primary" href="/">
+      <a className={buttonPrimary} href="/">
         <Bi k="ui_start_again" lang={DEFAULT_LANG} />
       </a>
     </main>

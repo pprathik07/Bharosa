@@ -1,13 +1,13 @@
 /**
  * @name liveListeners.ts
- * @functionality Wires one call room to the live view: Bharosa's speaking state, her own speaking, and her words as LiveKit transcribes them.
+ * @functionality Wires one call room to the live view: what Bharosa is doing (listening, thinking, speaking), her own speaking, and her words as LiveKit transcribes them.
  * @layer app (UI)
  * @see docs/voice-call.md (Call page), docs/decisions.md D72, D78
  */
 import { RoomEvent } from 'livekit-client';
 import type { Room, TextStreamReader } from 'livekit-client';
 import type { LiveSpeech, Segment } from './liveSpeech';
-import { TRANSCRIPTION_TOPIC, agentIsSpeaking, segmentOf } from './liveSpeech';
+import { TRANSCRIPTION_TOPIC, agentActivity, segmentOf } from './liveSpeech';
 
 type Update = (change: (live: LiveSpeech) => LiveSpeech) => void;
 /** Her words so far for one segment; never stored, never logged. */
@@ -31,8 +31,8 @@ export function listenForLiveSpeech(room: Room, isCurrent: () => boolean, update
   const mine = (identity: string): boolean => identity === room.localParticipant.identity;
   room.on(RoomEvent.ParticipantAttributesChanged, (_changed, participant) => {
     if (!isCurrent() || mine(participant.identity)) return;
-    const speaking = agentIsSpeaking(participant.attributes);
-    update((live) => ({ ...live, agentSpeaking: speaking }));
+    const agent = agentActivity(participant.attributes);
+    update((live) => ({ ...live, agent }));
   });
   room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
     if (!isCurrent()) return;

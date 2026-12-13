@@ -22,6 +22,14 @@ export interface Echo {
   quote: string;
 }
 
+const TAKING_ANSWERS: readonly StateName[] = ['CONFIRM_FACT', 'READBACK'];
+
+/** The echo lives only while answers are being taken; on results its "Say again" would be stale (D89). */
+export function nextEcho(previous: Echo | null, confirmed: Echo | null, reopened: boolean, state: StateName): Echo | null {
+  if (reopened || !TAKING_ANSWERS.includes(state)) return null;
+  return confirmed ?? previous;
+}
+
 export interface DemoState {
   path: DemoPathId | null;
   step: number;
@@ -46,6 +54,8 @@ export interface SessionView {
   /** Words recognised so far while she speaks, shown live under the mic. */
   interim: string;
   speaking: boolean;
+  /** Her answer has arrived and is being read; the orb shows Bharosa at work until the reply (D109 (2)). */
+  thinking: boolean;
   fallbackUsed: boolean;
   /** The last turn hit an internal error; the screen says so instead of going silent. */
   failed: boolean;
@@ -70,6 +80,7 @@ export function emptyView(lang: Lang, demo: DemoState): SessionView {
     listening: false,
     interim: '',
     speaking: false,
+    thinking: false,
     fallbackUsed: false,
     failed: false,
     logs: [],

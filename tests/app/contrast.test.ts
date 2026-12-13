@@ -36,6 +36,13 @@ const PAIRS: readonly (readonly [string, readonly string[]])[] = [
   ['--confirmed', ['--confirmed-bg', '--surface']],
   ['--primary', ['--primary-soft', '--surface']],
   ['--banner-text', ['--banner-bg']],
+  // White marks on the filled verdict icons and the accent button's text (D109, D110).
+  ['--on-primary', ['--qualifies-solid', '--may-qualify-solid', '--not-qualify-solid', '--primary-fill']],
+  ['--on-accent', ['--accent']],
+  // Verdict and notice words on their own tinted grounds.
+  ['--may-qualify', ['--may-qualify-bg']],
+  ['--not-qualify', ['--not-qualify-bg']],
+  ['--info', ['--info-bg']],
 ];
 
 describe.each([
@@ -49,5 +56,10 @@ describe.each([
     expect(a, fg).toBeDefined();
     expect(b, bg).toBeDefined();
     expect(ratio(a ?? '', b ?? '')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // The "Qualifies" word on its band is large bold text (28 px), where WCAG asks 3:1; the palette is frozen (D109).
+  it('--qualifies on --qualifies-bg is at least 3:1 (large text only)', () => {
+    expect(ratio(tokens.get('--qualifies') ?? '', tokens.get('--qualifies-bg') ?? '')).toBeGreaterThanOrEqual(3);
   });
 });

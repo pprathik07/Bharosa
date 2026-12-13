@@ -16,9 +16,9 @@ interface DataErrorScreenProps {
 /** Blocking: the conversation never starts on invalid data. Problems name the file and field. */
 export function DataErrorScreen({ problems, lang }: DataErrorScreenProps): JSX.Element {
   return (
-    <main className="data-error" role="alert">
-      <h1>{label('ui_data_error', lang)}</h1>
-      <ul>
+    <main className="mx-auto grid max-w-3xl gap-4 p-6" role="alert">
+      <h1 className="text-xl font-extrabold text-not">{label('ui_data_error', lang)}</h1>
+      <ul className="list-disc pl-6">
         {problems.map((problem) => (
           <li key={problem}>
             <code>{problem}</code>

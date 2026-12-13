@@ -1,6 +1,6 @@
 /**
  * @name config.ts
- * @functionality Optional settings (default language), the /tests and /call route checks and the ?debug=1 flag.
+ * @functionality Optional settings (default language), the /tests, /call and /browser route checks and the ?debug=1 flag.
  * @layer app (UI)
  * @see docs/system-design.md §5
  */
@@ -22,6 +22,13 @@ export function isTestRoute(pathname: string): boolean {
 /** The call page (D61); it works only on the dev server with keys, and says so otherwise. */
 export function isCallRoute(pathname: string): boolean {
   return pathname.replace(/\/+$/, '') === '/call';
+}
+
+/** The browser flow's own address; `/` opens Call mode when the call is ready (D112). */
+export const BROWSER_PATH = '/browser';
+
+export function isBrowserRoute(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '') === BROWSER_PATH;
 }
 
 export function debugRequested(search: string): boolean {

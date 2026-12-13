@@ -17,6 +17,7 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "scan": "tsx scripts/scan.ts",
     "eval": "tsx scripts/eval-report.ts",
+    "call:timings": "tsx scripts/call-timings.ts",
     "turn": "tsx server/turn/main.ts",
     "clips:list": "tsx scripts/clips/list.ts",
     "clips:generate": "tsx scripts/clips/generate.ts",
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "^20.19.43",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
@@ -41,6 +43,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^15.15.0",
+    "tailwindcss": "4.3.5",
     "tsx": "^4.23.15",
     "typescript": "~5.6.3",
     "typescript-eslint": "^8.74.0",

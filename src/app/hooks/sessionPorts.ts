@@ -23,10 +23,13 @@ export interface SessionPorts {
   voice: CloudSpeechOutput;
   clips: ClipSpeechOutput;
   sms: SmsPreviewSender;
+  /** Present when the device has speechSynthesis; used only to set browser pace (D111). */
+  deviceVoice: WebSpeechOutput | null;
 }
 
 export function createPorts(): SessionPorts {
-  const local = 'speechSynthesis' in globalThis ? new WebSpeechOutput() : new TextOnlyOutput();
+  const deviceVoice = 'speechSynthesis' in globalThis ? new WebSpeechOutput() : null;
+  const local = deviceVoice ?? new TextOnlyOutput();
   return {
     mic: new WebSpeechInput(),
     demoMic: new SimulatedInput(),
@@ -34,6 +37,7 @@ export function createPorts(): SessionPorts {
     voice: new CloudSpeechOutput(local, new AudioElementPlayer()),
     clips: new ClipSpeechOutput(new AudioElementPlayer()),
     sms: new SmsPreviewSender(),
+    deviceVoice,
   };
 }
 

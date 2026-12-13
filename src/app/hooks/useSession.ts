@@ -22,8 +22,11 @@ import type { Lexicon } from '../../extraction/lexicon';
 import { RuleBasedExtractor } from '../../extraction/ruleBasedExtractor';
 import { extractWithModel, useServerFeatures } from '../aiExtraction';
 import { createPorts, speakTurn } from './sessionPorts';
+import { useBrowserVoice } from './useBrowserVoice';
+import { createDemoTimers, demoAfterTyped, questionOf } from './demoRun';
 import type { DemoState, SessionView, TranscriptEntry } from './sessionView';
-import { emptyView } from './sessionView';
+import { emptyView, nextEcho } from './sessionView';
+import { smoothEffects } from '../../conversation/smoothLines';
 import type { DemoPathId } from '../../i18n/samples';
 import { DEMO_PATHS } from '../../i18n/samples';
 import type { SpeechInputError, Transcript } from '../../ports/speechInput';
@@ -51,6 +54,11 @@ export interface Session {
   toggleMicBlocked: () => void;
   /** Resets to the start screen; with autoStart the new call begins at once. */
   startOver: (lang: Lang, autoStart?: boolean) => void;
+  /** Browser TTS on/off (D111); lines still show as text. */
+  readAloud: boolean;
+  setReadAloud: (on: boolean) => void;
+  /** Browser voice pace Slow / Normal (D111). */
+  setSpeechRate: (rate: number) => void;
 }
 
 function confirmedFact(effects: readonly Effect[]): FactKey | null {
@@ -97,6 +105,15 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   // Hands-free (D43): one tap on the mic, then it listens again after every reply until something stops it.
   const handsFreeRef = useRef(false);
+  // A scripted answer still "listening" must never land on the next question (D109 (5)).
+  const demoTimers = useRef(createDemoTimers((fn, ms) => window.setTimeout(fn, ms), (id) => { window.clearTimeout(id); })).current;
+  const cancelDemo = useCallback((): boolean => {
+    const inFlight = demoTimers.cancel();
+    if (inFlight) ports.demoMic.stop();
+    return inFlight;
+  }, [demoTimers, ports]);
+  // Her last typed answer, settled against the script once the reducer has taken it.
+  const typedTurnRef = useRef<{ inFlight: boolean; before: string } | null>(null);
   const resumeRef = useRef<() => void>(() => undefined);
   const speechRef = useRef(0);
   const nextIdRef = useRef(0);
@@ -154,22 +171,30 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     [addEntry, countFoundScheme, patch, ports],
   );
 
+  const { readAloud, setReadAloud, setSpeechRate, shouldSpeak } = useBrowserVoice(ports);
+
   /** Speaks one turn's lines in order. A newer turn or session silences what is left (the text stays on screen). */
   const speak = useCallback(
-    async (lines: readonly SpokenLine[], session: number): Promise<void> => {
+    async (lines: readonly SpokenLine[], session: number, asked = false): Promise<void> => {
       speechRef.current += 1;
       const generation = speechRef.current;
       const current = (): boolean => generation === speechRef.current && session === sessionRef.current;
       if (lines.length === 0) return;
       // Recognition stays off while the app talks, so it never hears itself (D15).
       ports.mic.stop();
+      // Read aloud off: text stays on screen; listening can resume at once (D111). Her own Replay still plays.
+      if (!asked && !shouldSpeak()) {
+        patch(session, (v) => ({ ...v, speaking: false, listening: false }));
+        resumeRef.current();
+        return;
+      }
       patch(session, (v) => ({ ...v, speaking: true, listening: false }));
       await speakTurn(ports, clipManifest.current, lines, current);
       if (!current()) return;
       patch(session, (v) => ({ ...v, speaking: false }));
       resumeRef.current();
     },
-    [patch, ports],
+    [patch, ports, shouldSpeak],
   );
 
   const dispatch = useCallback(
@@ -181,26 +206,32 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       } catch (error) {
         // A bug must never leave a silent, frozen call: say so on screen and keep the call where it was.
         console.error(error);
-        patch(session, (v) => ({ ...v, failed: true }));
+        patch(session, (v) => ({ ...v, failed: true, thinking: false }));
         return;
       }
       stateRef.current = next.state;
+      const typed = event.type === 'USER_TRANSCRIPT' ? typedTurnRef.current : null;
+      typedTurnRef.current = event.type === 'USER_TRANSCRIPT' ? null : typedTurnRef.current;
+      const moved = typed !== null && questionOf(next.state.state, next.state.currentFact) !== typed.before;
       const confirmed = confirmedFact(next.effects);
       patch(session, (v) => ({
         ...v,
         failed: false,
+        thinking: false,
         stateName: next.state.state,
         lang: next.state.lang,
         currentFact: next.state.currentFact,
         skipped: next.state.skipped,
-        echo:
-          confirmed !== null && event.type === 'USER_TRANSCRIPT'
-            ? { fact: confirmed, quote: event.transcript.text }
-            : event.type === 'REOPEN_FACT' || next.state.state === 'CLOSED'
-              ? null
-              : v.echo,
+        demo: typed === null ? v.demo : demoAfterTyped(v.demo, typed.inFlight, moved),
+        echo: nextEcho(
+          v.echo,
+          confirmed !== null && event.type === 'USER_TRANSCRIPT' ? { fact: confirmed, quote: event.transcript.text } : null,
+          event.type === 'REOPEN_FACT',
+          next.state.state,
+        ),
       }));
-      const lines = apply(next.effects, session);
+      // Acknowledgements and read-back sentences are added after the reducer, never inside it (D94).
+      const lines = apply(smoothEffects(next.effects, ctx.phrase, next.state.lang), session);
       if (lines.length > 0) patch(session, (v) => ({ ...v, prompt: lines }));
       void speak(lines, session);
     },
@@ -218,7 +249,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     (transcript: Transcript) => {
       const session = sessionRef.current;
       silence();
-      patch(session, (v) => ({ ...v, listening: false, interim: '' }));
+      patch(session, (v) => ({ ...v, listening: false, interim: '', thinking: true }));
       if (transcript.text.trim() !== '') addEntry(session, 'user', transcript.text, stateRef.current.lang);
       // Answers are handled in order: one given while the model reads the description waits for it instead of being lost.
       queueRef.current = queueRef.current.then(async () => {
@@ -250,6 +281,8 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     (lang: Lang, autoStart = false) => {
       sessionRef.current += 1;
       handsFreeRef.current = false;
+      cancelDemo();
+      typedTurnRef.current = null;
       silence();
       ports.mic.stop();
       loggerRef.current = new MemoryLogger();
@@ -257,7 +290,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       setView((v) => emptyView(lang, v.demo));
       if (autoStart) dispatch({ type: 'SESSION_START' });
     },
-    [dispatch, ports, silence],
+    [cancelDemo, dispatch, ports, silence],
   );
 
   const handlersRef = useRef({ onTranscript, onError });
@@ -290,7 +323,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
   }, [dispatch]);
 
   const replay = useCallback(() => {
-    void speak(view.prompt, sessionRef.current);
+    void speak(view.prompt, sessionRef.current, true);
   }, [speak, view.prompt]);
 
   const playDemoStep = useCallback(() => {
@@ -303,20 +336,22 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     // Reveal the scripted words one by one, as a live recogniser would, then deliver the final transcript.
     const words = step.text.split(/\s+/);
     words.forEach((_, i) => {
-      window.setTimeout(() => {
+      demoTimers.schedule(() => {
         if (session === sessionRef.current) setView((v) => ({ ...v, interim: words.slice(0, i + 1).join(' ') }));
       }, (DEMO_LISTEN_MS * i) / words.length);
     });
-    window.setTimeout(() => {
+    demoTimers.schedule(() => {
+      demoTimers.done();
       if (session !== sessionRef.current) return;
       ports.demoMic.say(step.text, step.confidence ?? 0.9, 'speech');
       ports.demoMic.stop();
     }, DEMO_LISTEN_MS + 250);
-  }, [ports, view.demo.path, view.demo.step, view.lang]);
+  }, [demoTimers, ports, view.demo.path, view.demo.step, view.lang]);
 
   const tapMic = useCallback(() => {
     if (view.listening) {
       handsFreeRef.current = false;
+      cancelDemo();
       ports.mic.stop();
       setView((v) => ({ ...v, listening: false, interim: '' }));
       return;
@@ -333,7 +368,7 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     }
     setView((v) => ({ ...v, listening: true }));
     ports.mic.start(stateRef.current.lang);
-  }, [playDemoStep, ports, view.demo.micBlocked, view.demo.path, view.listening, view.speaking]);
+  }, [cancelDemo, playDemoStep, ports, view.demo.micBlocked, view.demo.path, view.listening, view.speaking]);
 
   // After each reply: listen again (or play the next scripted answer) while hands-free is on and the call is open.
   resumeRef.current = () => {
@@ -354,11 +389,13 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
       if (stateRef.current.state === 'CLOSED') return;
       // Typing means she chose the keyboard: stop listening for her.
       handsFreeRef.current = false;
+      typedTurnRef.current = { inFlight: cancelDemo(), before: questionOf(stateRef.current.state, stateRef.current.currentFact) };
+      setView((v) => ({ ...v, listening: false, interim: '' }));
       ports.mic.stop();
       ports.keyboard.start(stateRef.current.lang);
       ports.keyboard.submit(text);
     },
-    [ports],
+    [cancelDemo, ports],
   );
 
   // Stop goes through the conversation like a spoken stop word, so it is logged and acknowledged the same way.
@@ -374,9 +411,13 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     [dispatch, silence],
   );
 
-  const chooseDemo = useCallback((path: DemoPathId | null) => {
-    setView((v) => ({ ...v, demo: { ...v.demo, path, step: 0 } }));
-  }, []);
+  const chooseDemo = useCallback(
+    (path: DemoPathId | null) => {
+      cancelDemo();
+      setView((v) => ({ ...v, listening: false, interim: '', demo: { ...v.demo, path, step: 0 } }));
+    },
+    [cancelDemo],
+  );
 
   const toggleMicBlocked = useCallback(() => {
     setView((v) => {
@@ -400,5 +441,8 @@ export function useSession(schemes: readonly Scheme[], lexicon: Lexicon, default
     chooseDemo,
     toggleMicBlocked,
     startOver,
+    readAloud,
+    setReadAloud,
+    setSpeechRate,
   };
 }

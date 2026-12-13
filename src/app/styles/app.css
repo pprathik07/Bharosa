@@ -1,0 +1,144 @@
+/*
+ * @name styles/app.css
+ * @functionality Tailwind entry: maps the colour tokens, the one type scale, the 4 px spacing, three radii, one elevation and the orb's motion into Tailwind's theme, so components use utilities and never a raw colour or size.
+ * @layer app (UI styles)
+ * @see docs/decisions.md D66 (9), D109, D110
+ */
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Every colour is a token from tokens.css, so the dark theme is the same utilities with other values. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--text);
+  --color-muted: var(--muted-text);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-fill: var(--primary-fill);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-listening: var(--listening-pulse);
+  --color-qualifies: var(--qualifies);
+  --color-qualifies-bg: var(--qualifies-bg);
+  --color-qualifies-solid: var(--qualifies-solid);
+  --color-may: var(--may-qualify);
+  --color-may-bg: var(--may-qualify-bg);
+  --color-may-solid: var(--may-qualify-solid);
+  --color-not: var(--not-qualify);
+  --color-not-bg: var(--not-qualify-bg);
+  --color-not-solid: var(--not-qualify-solid);
+  --color-heard: var(--heard);
+  --color-heard-bg: var(--heard-bg);
+  --color-confirmed: var(--confirmed);
+  --color-confirmed-bg: var(--confirmed-bg);
+  --color-missing: var(--missing);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-banner-bg: var(--banner-bg);
+  --color-banner-text: var(--banner-text);
+  --color-focus: var(--focus);
+}
+
+@theme {
+  /* One type scale (D66 (9)); line height at least 1.5 for Telugu and Devanagari. */
+  --text-*: initial;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.5;
+  --text-md: 16px;
+  --text-md--line-height: 1.5;
+  --text-body: 18px;
+  --text-body--line-height: 1.6;
+  --text-lg: 22px;
+  --text-lg--line-height: 1.5;
+  --text-xl: 28px;
+  --text-xl--line-height: 1.5;
+  --text-2xl: 32px;
+  --text-2xl--line-height: 1.5;
+  --text-display: 48px;
+  --text-display--line-height: 1.5;
+
+  /* Stitch: chip 8, input 12, card 16 (D111). */
+  --radius-*: initial;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-pop: 0 8px 24px -4px rgb(15 23 42 / 0.08);
+  --shadow-dock: 0 -8px 24px -4px rgb(15 23 42 / 0.1);
+  --shadow-stage: 0 8px 24px -4px rgb(15 23 42 / 0.06);
+
+  --animate-orb-pulse: orb-pulse 1.4s ease-out infinite;
+  --animate-orb-bars: orb-bars 0.9s ease-in-out infinite;
+  --animate-orb-turn: orb-turn 1.2s linear infinite;
+  --animate-caret: caret 1s steps(1) infinite;
+  --animate-rise: rise 0.35s ease-out both;
+  /* Two soft rings spreading out while she is heard; with reduced motion they end at once, unseen. */
+  --animate-orb-ring: orb-ring 2.4s ease-out infinite both;
+
+  @keyframes orb-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 5px var(--listening-pulse),
+        0 0 0 10px var(--accent-soft);
+    }
+    50% {
+      box-shadow:
+        0 0 0 5px var(--listening-pulse),
+        0 0 0 20px var(--accent-soft);
+    }
+  }
+  @keyframes orb-bars {
+    0%,
+    100% {
+      height: 10px;
+    }
+    50% {
+      height: 30px;
+    }
+  }
+  @keyframes orb-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes orb-ring {
+    from {
+      transform: scale(1);
+      opacity: 0.4;
+    }
+    to {
+      transform: scale(1.45);
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* The bilingual label's gloss: beside the main text, smaller, never under 13 px (D66 (8), D109 (9)). */
+@utility gloss {
+  font-size: max(13px, 0.8em);
+  font-weight: 400;
+  color: var(--muted-text);
+}

@@ -2,7 +2,7 @@
  * @name useCallRoom.ts
  * @functionality Joins a LiveKit room for one call: gets a token, sends her microphone when the browser allows it, plays Bharosa, keeps the latest view from `bharosa.view` and the conversation so far.
  * @layer app (UI)
- * @see docs/voice-call.md (Call page), docs/decisions.md D46, D61, D64, D68, D72, D76, D78
+ * @see docs/voice-call.md (Call page), docs/decisions.md D46, D61, D64, D68, D72, D76, D78, D83
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, Track } from 'livekit-client';
@@ -60,7 +60,7 @@ function readMessage(payload: Uint8Array): ReturnType<typeof CallMessageSchema.s
   }
 }
 
-export function useCallRoom(lang: Lang): CallRoom {
+export function useCallRoom(lang: Lang, agentWaitSeconds: number): CallRoom {
   const [phase, setPhase] = useState<CallPhase>('idle');
   const [view, setView] = useState<CallView | null>(null);
   const [micOn, setMicOn] = useState(true);
@@ -70,11 +70,14 @@ export function useCallRoom(lang: Lang): CallRoom {
   const audioRef = useRef<HTMLMediaElement[]>([]);
   // Read inside LiveKit callbacks, which outlive the render that made them.
   const finishedRef = useRef(false);
+  const agentWaitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const send = useCallback((event: CallPhaseEvent) => {
     setPhase((current) => nextCallPhase(current, event));
   }, []);
 
   const cleanUp = useCallback(() => {
+    if (agentWaitRef.current !== null) clearTimeout(agentWaitRef.current);
+    agentWaitRef.current = null;
     setLive(QUIET);
     for (const el of audioRef.current) el.remove();
     audioRef.current = [];
@@ -109,6 +112,12 @@ export function useCallRoom(lang: Lang): CallRoom {
     listenForLiveSpeech(room, current, setLive, (segment, text) => {
       setConversation((c) => withCallerWords(c, segment, text));
     });
+    // Bharosa has joined once anyone else is in the room; until then the wait below is running (D83).
+    const agentJoined = (): void => {
+      if (agentWaitRef.current !== null) clearTimeout(agentWaitRef.current);
+      agentWaitRef.current = null;
+    };
+    room.on(RoomEvent.ParticipantConnected, agentJoined);
     room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
       if (track.kind !== Track.Kind.Audio) return;
       const el = track.attach();
@@ -137,13 +146,20 @@ export function useCallRoom(lang: Lang): CallRoom {
         if (!current()) return;
         setMicOn(joined.micOn);
         send({ type: 'CONNECTED' });
+        if (room.remoteParticipants.size === 0) {
+          agentWaitRef.current = setTimeout(() => {
+            if (!current()) return;
+            cleanUp();
+            send({ type: 'AGENT_TIMEOUT' });
+          }, agentWaitSeconds * 1000);
+        }
       })
       .catch(() => {
         if (!current()) return;
         cleanUp();
         send({ type: 'CONNECT_FAILED' });
       });
-  }, [cleanUp, lang, send]);
+  }, [agentWaitSeconds, cleanUp, lang, send]);
 
   // Her hang-up is recorded before the room closes, so the disconnect that follows reads as an end.
   const end = useCallback(() => {
