@@ -15,14 +15,30 @@ summary. The AI never decides eligibility.
 ## Reading order (do not skip)
 
 1. `AGENTS.md` (this file)
-2. `docs/decisions.md` — what is already decided, and what is still OPEN
-3. `docs/architecture.md` — layers and the dependency rule
-4. `docs/data-model.md` — every type, JSON shape and output contract
-5. `docs/rules-engine.md` — exact eligibility semantics
-6. `docs/conversation-flow.md` — state machine, phrases, error handling
-7. `docs/system-design.md` — runtime flow, effects, config, logging
-8. `docs/testing.md` — the ten required cases and the definition of done
-9. `docs/build-plan.md` — order of work and submission checklist
+2. `docs/edge.md` — the rulebook: non-negotiables N1-N12 (a feature that breaks one is cut)
+3. `docs/decisions.md` — what is already decided, and what is still OPEN
+4. `docs/architecture.md` — layers, the dependency rule, the call architecture
+5. `docs/data-model.md` — every type, JSON shape and output contract
+6. `docs/rules-engine.md` — exact eligibility semantics
+7. `docs/conversation-flow.md` — state machine, call stages, phrases, error handling
+8. `docs/readback-spec.md`, `docs/voice-call.md`, `docs/clips.md` — finale features
+9. `docs/system-design.md` — runtime flow, effects, config, logging
+10. `docs/testing.md` and `docs/eval-set.md` — the required cases, the eval set, definition of done
+11. `docs/finale-plan.md` — gates and cut order (`docs/build-plan.md` is the Round 2 history)
+
+## Finale working rules (D44, 13 Dec 2026)
+
+- **Never `git commit`, never `git push`.** Leave every change in the working tree; the owner
+  handles git by hand. Do not create branches or tags either.
+- **No secrets in tracked files.** Keys live only in git-ignored `.env` files (`server/.env`,
+  `agent/.env`, `spike/.env`); examples hold empty placeholders. Run `npm run scan` before a gate.
+- **No client work.** No client code, prompts, keys, voice IDs, names, call logs or recordings.
+  Own accounts and own keys only (N12).
+- **One engine.** The call goes through `server/turn/` into the same reducer. Never copy rules
+  into `agent/` or any other language; never put an LLM in the call loop (D46, D49).
+- **New scheme = data; new kind of fact = a decision entry first** (D53).
+- **Every decision made while building goes into `docs/decisions.md` before it is built.**
+- Report after every task in the format below.
 
 ## Hard rules (non-negotiable)
 

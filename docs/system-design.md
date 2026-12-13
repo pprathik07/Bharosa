@@ -3,8 +3,9 @@
 ## 1. What runs where
 
 The app runs **in the browser** and works with **no backend and no keys**. An optional tiny Node
-server (`server/`) exists only to hold keys for optional upgrades (model extractor now, premium
-voice later).
+server (`server/`) exists only to hold keys for optional upgrades (the model extractor and Gemini
+speech for the web app). The call over the browser (D46) adds two more optional parts, the turn
+service (`server/turn/`) and the LiveKit agent (`agent/`); see `docs/voice-call.md`.
 
 ```
  user ── mic / keyboard ──► SpeechInput / TypedInput adapter
@@ -43,8 +44,10 @@ also what the optional live link is).
 
 ## 3. Speech behaviour (browser)
 
-- **Tap-to-talk, one utterance per tap** (`continuous = false`). No barge-in in v1. Recognition
-  is stopped while the app is speaking, so it never hears itself.
+- **Hands-free after one tap** (D43, replacing tap-to-talk): one tap turns the mic on, and after
+  every reply the app listens again by itself until the call ends, she taps the mic, types, or the
+  recogniser reports silence or an error. No barge-in on the web. Recognition is stopped while
+  the app is speaking, so it never hears itself.
 - Recognition language codes: `te-IN`, `hi-IN`, `en-IN`. Use `webkitSpeechRecognition` when the
   unprefixed API is absent. Request interim results for the live transcript; use the final
   result's first alternative for `text` and `confidence`.
@@ -77,12 +80,13 @@ VITE_DEFAULT_LANG=te
 There must be **no** variable that is required to start. The app must also run with no `.env`
 file at all.
 
-Optional model config (`.env` or `server/.env`, never committed): `GEMINI_API_KEY` or
-`ANTHROPIC_API_KEY`, and optionally `MODEL_NAME`. The routes live in the Vite dev server
+Optional model config (`.env` or `server/.env`, never committed): `GEMINI_API_KEY` (the only
+provider, D59), and optionally `MODEL_NAME`. The routes live in the Vite dev server
 (`server/apiPlugin.ts`), so `npm run dev` is all it takes; the static build (Docker) has no route
 and stays in basic mode. If the key is missing, the route is unreachable, slow (> 4 s) or returns
-anything off-schema, the app silently uses the rule-based extractor and shows "Basic mode". When a
-key is configured the badge reads "AI extraction on" (D24, D36).
+anything off-schema, the app silently uses the rule-based extractor; the header's More menu then says
+"Basic mode". When a key is configured the More menu says "AI extraction on" and the talk card shows the
+chip "AI hears your first sentence" (D24, D36, D66).
 
 ## 6. Logging
 
@@ -134,16 +138,22 @@ test       vitest run
 test:watch vitest
 typecheck  tsc --noEmit
 lint       eslint . --max-warnings 0
+check      typecheck + lint + test
+scan       tsx scripts/scan.ts            (secrets and client names, D44)
+eval       tsx scripts/eval-report.ts     (writes docs/eval-report.md, D57)
+turn       tsx server/turn/main.ts        (the call's turn service, D46)
+clips:*    list | generate | import | check, each with --lang te|hi|en (D48)
+preflight  tsx scripts/preflight.ts       (before a live call, D61)
 ```
 
 `npm test` must pass offline. CI is optional; if added, it runs `typecheck`, `lint`, `test`.
 
 ## 10. Optional / stretch (only after everything in build-plan.md is done)
 
-- Premium voice: Sarvam speech-to-text and text-to-speech via `server/`, as adapters on the existing
-  ports (D23). Only after 10/10 cases pass and the feature freeze in build-plan.md.
-- Hindi phrase bank and lexicon.
-- Live link on a static host.
+- Premium voice: superseded. The call over the browser (D46, D47) uses Sarvam and Cartesia in
+  `agent/`; the web app keeps the browser voice and optional Gemini speech.
+- Hindi phrase bank and lexicon: done (D40).
+- Live link on a static host: `vercel.json` (D41, D55).
 
 ## 11. Model extractor (key-gated, in v1 scope)
 

@@ -55,6 +55,5 @@ Bharosa-png1/
 *.fig
 
 # Pitch deck material stays out of the repository
-docs/pitch.md
-docs/pitch-deck.html
-docs/Bharosa-pitch-deck.pdf
+/docs/
+*.zipdocs/Bharosa-finale-deck.pptx

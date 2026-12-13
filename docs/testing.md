@@ -1,7 +1,10 @@
 # Testing
 
 Tests are the proof. The demo video, the deck and the test page all lean on them.
-Runner: **Vitest**. Everything must pass **offline, with no keys**.
+Runners: **Vitest** for everything in TypeScript (`npm test`), and Python's standard-library
+**unittest** for `agent/tests` (`cd agent && python -m unittest discover -s tests`; pytest also
+runs them, but unittest is the runner because it needs no install). Everything must pass
+**offline, with no keys**.
 
 ## 1. Layers
 
@@ -71,8 +74,9 @@ the rule-based extractor must meet, and the contract a future `ModelExtractor` m
 - `hasChildUnder18`: ages incomplete → missing; count `0` → `false`; ages `[18, 20]` → `false`.
 - `failedRuleIds` and `missingFacts` ordering.
 - Purity: same input twice → deep equal; input object is not mutated (deep-freeze the input).
-- `requiredFacts` for the three SAMPLE schemes is exactly
-  `['age','maritalStatus','children','monthlyIncome','rationCard']` (land not asked).
+- `requiredFacts` for the five SAMPLE schemes is exactly
+  `['age','maritalStatus','children','landAcres','monthlyIncome','rationCard']` (land is asked
+  because a SAMPLE rule uses it, D5).
 
 **Extraction and parsing**
 - `numbers.ts`: `35`, `௩௫`-style digits are out of scope; required: ASCII digits, Telugu words
@@ -85,7 +89,7 @@ the rule-based extractor must meet, and the contract a future `ModelExtractor` m
   previous language; tie keeps the previous language.
 
 **Conversation**
-- Phrase completeness: every `PhraseKey` exists in `en` and `te`.
+- Phrase completeness: every `PhraseKey` exists in `en`, `te` and `hi` (D40).
 - Every state reacts to every event type (no unhandled event) — table-driven test.
 - `CLOSED` returns no effects for any event.
 - Failure counter: increments, resets on success, offers the helpline at 2, offers again only
@@ -113,6 +117,63 @@ the rule-based extractor must meet, and the contract a future `ModelExtractor` m
 - No `any` in `src/` (grep test); no string literal containing Telugu/Devanagari characters
   outside `src/i18n/`, `data/` and `tests/`.
 - A full scenario's serialised logs contain none of: `35`, `6000`, the user's sentences.
+
+## 4a. Finale tests (D45-D57)
+
+Case 5 (`bare_yes_rejected`) and all ten cases must still pass; their scripts now end the
+read-back with a "go ahead" in the case's language.
+
+**Read-back** (`tests/conversation/readback.test.ts`), in te, hi and en: `READBACK` is reached after
+the last fact; "yes" / "go ahead" / `NO_REPLY` move on with every fact unchanged; "age 40" replaces
+the value and logs `fact_overridden`; a bare number gets `readback_which`; three corrections then
+results; not repeated after a follow-up.
+
+**Clarify and call results** (`tests/conversation/clarify.test.ts`): "documents" lists the
+documents of Qualifies / May qualify schemes; "why" speaks the failed-rule headline;
+`channel: 'call'` speaks one plain line per scheme (no rule IDs) and the sample notice.
+
+**Call over the browser** (D61): `tests/turn/engine.test.ts` and `tests/turn/server.test.ts` (the `/turn`
+contract, token, caps, silence close, day cap), `tests/conversation/channels.test.ts` (all ten
+required cases pass on web and on call, with identical facts and `SchemeResult[]` at every step, D64;
+plus four scripted calls checking that the call never speaks a rule ID or placeholder),
+`tests/app/callPhase.test.ts` (the call page's phases: hang-up ends, a lost room is a drop, nothing
+restarts by itself, D64), `tests/turn/readbackMishear.test.ts` (a misheard age, 20 for 60, is caught at the
+read-back: skills training flips from Qualifies to Does not qualify, bounds read from data, D65), `tests/callRoutes.test.ts` (gating and token),
+`tests/preflightChecks.test.ts`, and `tests/agentPurity.test.ts` (the agent holds no rules). The Python
+agent's own tests run with `cd agent && python -m unittest discover -s tests`, including a scripted call
+through the real turn service, with transcripts injected directly and a fake voice (see `docs/voice-call.md`, Tests).
+
+**Edge cases** (`tests/conversation/edgeCases.test.ts`, `tests/extraction/attribution.test.ts`):
+marital status in te/hi/en for every value, "husband left me" is separated (never widowed), an
+unknown word is "say it another way"; her husband's or son's age is never her age; "2 years ago"
+is not an age; "two sons and a daughter, 12, 9, 5" = 3 children; twins; "8 months" = 0;
+grandchildren re-asked; guntas; birth year; other cards; "applied" = no card.
+
+**Adversarial / eval** (`tests/eval.test.ts`): every item in `tests/fixtures/eval/eval-set.json`
+passes except those in `knownFailures`, and each of those still fails (D57).
+
+**Turn service** (`tests/turn/*.test.ts`): request and response validate with zod; `START` speaks
+the disclosure then the greeting; a full call reaches the results through the read-back, refusing a bare yes on the way;
+two `NO_REPLY` in a row end the call; `TIME_UP` ends it; a wrong token is 401; unknown session
+404; the session store expires idle sessions and caps live ones; logs never contain the
+transcript or a value.
+
+**Agent purity** (`tests/agentPurity.test.ts`): no file in `agent/` names a scheme ID, a rule
+threshold, `data/schemes`, eligibility words, an LLM provider or plugin, or holds Telugu or
+Devanagari text (D61).
+
+**Clips** (`tests/conversation/clips.test.ts`): the manifest schema; a clip plays only when
+approved and its hash matches; every `CLIP_KEYS` line has no parameters in every language.
+`npm run clips:check` (missing / unapproved / stale) is a freeze gate, not part of `npm test`.
+
+**Python agent** (`agent/tests`, unittest, not part of `npm test`): the call flow, turn client,
+settings, caps, silence timer and clip reader against a fake `/turn`, plus the scripted call
+through the real turn service and its twin of the mishear test (D65: heard 20, said 60, caught at the read-back).
+
+**Spike kit** (`spike/tests`, unittest, D62): `python -m unittest discover -s spike/tests`. The Sarvam
+and Cartesia requests carry the plugin's endpoint, headers and fields; each sentence gets one row;
+a failure shows only its HTTP status; no transcript is written to a file; missing settings are
+named. HTTP and the extractor are fakes, so no test reaches a provider.
 
 ## 5. The `/tests` page
 

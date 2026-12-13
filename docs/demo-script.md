@@ -14,12 +14,12 @@ Wispr Flow into the answer box (same path). Say "simulated call" and "sample rul
 
 ## Take 1 · Hook in Telugu (0:00–0:35)
 
-Page language: **తెలుగు** (default). Click **Start the call**.
+Page language: **తెలుగు** (default). Click **Start talking**.
 
 | Type / say | Bharosa answers |
 |---|---|
 | `మా ఆయన చనిపోయారు, నా వయసు అరవై రెండు, monthly income మూడు వేలు` | మీ వయసు ఎంత? సంఖ్య చెప్పండి. (How old are you?) |
-| `అవును` | దయచేసి విలువ చెప్పండి, కేవలం అవును అంటే చాలదు. (**Please say the value, not just yes.**) |
+| `అవును` | దయచేసి విలువ చెప్పండి, కేవలం అవును అంటే చాలదు. (**Just the answer itself, please.**; the Telugu line awaits the owner's rewording, D93) |
 | `అరవై రెండు` | marital status question; **I heard 62** card appears |
 | `విధవ` | children question |
 | `పిల్లలు లేరు` | land question |
@@ -40,7 +40,7 @@ schemes she can claim, and the middleman charges her to ask."*
 
 ## Take 3 · Messy speech, in English so the voice is heard (0:50–1:45)
 
-Click **English**, then **Start over**, then **Start the call**.
+Click **English**, then **More** (the ⋯ button) → **Start over**, then **Start talking**.
 
 | Type / say | Bharosa answers |
 |---|---|
@@ -56,13 +56,13 @@ Click **English**, then **Start over**, then **Start the call**.
 
 Say: *"It never guesses. A daily wage is not turned into a monthly one; it asks."*
 
-Then, in the **Prototype controls** row (clearly marked "not part of the product"):
-- **Correction · 2 → 3**: tap the mic until results → the facts card shows **was 2 → now 3**.
+Then open **Demo scenarios** (collapsed, marked "not part of the product"; or load the page with `?demo=1`):
+- **Correction · 2 → 3**: tap the mic until results → the children chip shows **was 2 → now 3**.
 - **Self-correction · "35, actually 40"**: the value after "actually" wins.
 
 ## Take 4 · Hindi (1:45–2:10)
 
-Click **हिन्दी**, **Start over**, choose **Hindi caller** (prototype controls), **Start the call**,
+Click **हिन्दी**, **More** → **Start over**, choose **Hindi caller** (Demo scenarios), **Start talking**,
 tap the mic for each answer. Every line is Hindi, spoken by Chrome's Hindi voice; results show
 **विधवा पेंशन · पात्र**. Say: *"Telugu, Hindi, English, or mixed in one sentence."*
 

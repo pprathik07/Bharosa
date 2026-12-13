@@ -1,5 +1,8 @@
 # Build plan and submission checklist
 
+> **Finale (13 Dec 2026):** the current plan is `docs/finale-plan.md` (gates, freeze on 10 Dec,
+> cut order). This file is the Round 2 plan, kept as history.
+
 **Deadline: Mon 30 Nov 2026, 11:59 pm IST. One submission only.** Target: submit by Mon ~5 pm.
 Work in this order. **Do not start a phase until the previous gate is green.**
 

@@ -7,7 +7,9 @@ reduce(state: SessionState, event: SessionEvent, ctx: MachineContext)
   : { state: SessionState; effects: Effect[] }
 ```
 
-`MachineContext = { schemes: Scheme[]; extractor: Extractor; phrase: PhraseFn }`.
+`MachineContext = { schemes; extractor; lexicon; phrase; channel: 'web' | 'call' }`
+(D56, D61: the web app speaks a one-line summary, the call speaks one plain line per scheme).
+The channel changes presentation only; the verdicts are the same (`tests/conversation/channels.test.ts`).
 No I/O inside. No `Date`, no `Math.random`.
 
 ## 1. Events and effects
@@ -17,7 +19,8 @@ export type SessionEvent =
   | { type: 'SESSION_START' }
   | { type: 'USER_TRANSCRIPT'; transcript: Transcript; extraction?: ExtractionResult } // voice or typed; extraction only if a model extractor ran
   | { type: 'USER_ERROR'; error: SpeechInputError }           // recogniser failure
-  | { type: 'REOPEN_FACT'; fact: FactKey };                    // D33: "Say again" / tap a confirmed fact
+  | { type: 'REOPEN_FACT'; fact: FactKey }                     // D33: "Say again" / tap a confirmed fact
+  | { type: 'NO_REPLY' };                                      // D45: silence after a question (call timer)
 
 export type Effect =
   | { type: 'SPEAK'; line: SpokenLine }
@@ -39,6 +42,7 @@ she does not know) and `askedMissing` (facts already re-asked once via `ask_miss
 | `GREETING` | initial, nothing said yet | session creation |
 | `DESCRIBE` | waiting for the free-speech description | `SESSION_START` |
 | `CONFIRM_FACT` | asking one deciding fact; waiting for a value | description understood, or a missing fact requested |
+| `READBACK` | reading back the confirmed values; waiting for a correction by value or "go ahead" (D45) | last deciding fact answered, first pass only |
 | `RESULTS` | results computed and shown | queue empty |
 | `SMS_OFFER` | asked whether to show the SMS summary | results spoken |
 | `SMS_PREVIEW` | preview displayed | user accepted |
@@ -62,7 +66,9 @@ state can trap the user: every state has a defined reaction to every event type.
 3. **Language.** Detect language of the text (§4). If it changed, `LOG language`.
 4. **State handler** (§6).
 
-`USER_ERROR` (`no_speech`, `network`, etc.) is treated as a failed turn of kind `low_confidence`.
+`USER_ERROR` (`no_speech`, `network`, etc.) is treated as a failed turn of kind `low_confidence`,
+except `no_speech` in `READBACK`, which means "no correction" (D45). `NO_REPLY` is the same:
+"no correction" in `READBACK`, a `low_confidence` turn anywhere else.
 `not_allowed` / `unsupported` also emit `SHOW_INPUT_HELP` (typed fallback) and do not count as a
 failure.
 
@@ -97,7 +103,9 @@ On a transcript that passed the guards:
 1. Use `event.extraction` if present, otherwise `extractor.extract(text, state.lang)`.
 2. If no facts found **and** `schemeKeywordFound === false` → **out of scope**: failure
    `out_of_scope`, speak `out_of_scope` (names what the app can help with and gives
-   `HELPLINE-PLACEHOLDER`). Stay `DESCRIBE`.
+   `HELPLINE-PLACEHOLDER`). Stay `DESCRIBE`. **On a call** (D113) there is no such reply: an
+   opening with nothing heard (a bare "Okay"; a filler alone is still low confidence) goes on to step 3 with no facts, so the first
+   question is asked at once and she is never asked to describe again.
 3. Otherwise store extracted facts as `heard`. Set
    `factQueue = requiredFacts(schemes)` (all deciding facts, in `CONFIRMATION_ORDER`),
    `currentFact = factQueue[0]`. Effects: `SHOW_FACTS`, `SPEAK ask_<fact>`.
@@ -108,13 +116,28 @@ Note: **every** deciding fact is asked, even ones she already mentioned. A fact 
 heard value (repeating it invites a bare "yes").
 
 ### CONFIRM_FACT
-Let `f = currentFact`. Parse with `parseAnswer(f, text, lang)` → one of:
+Let `f = currentFact`. Parse with `parseAnswer(f, text, lexicon, known)` → one of:
 
 | Result | Reaction |
 |---|---|
 | `{ kind: 'value', value }` | store as `confirmed`, source `direct_answer`; if a `heard` value existed and differs → `LOG fact_overridden`; pop queue; `SHOW_FACTS`; reset failures; if queue non-empty → `SPEAK ask_<next>` (stay), else evaluate (below) |
 | `{ kind: 'skip' }` (don't know / తెలియదు / पता नहीं / skip) | leave `missing`, add to `skipped`, speak `skip_ack`, pop queue, continue as above; **not** a failure |
 | `{ kind: 'invalid' }` (incl. bare yes/no/ok/అవును/లేదు/हाँ/नहीं, ambiguous, out-of-range) | failure `invalid_answer`; speak `reask_value` then the same `ask_<f>` again; stay |
+
+**Queue empty:** on the first pass (`readbackDone === false`) go to `READBACK` (below). After a
+follow-up (`ask_missing`) or a change at the SMS offer, evaluate at once.
+
+### READBACK (D45, full spec in `docs/readback-spec.md`)
+Entered with `readback_intro`, one `readback_line` per deciding fact, `readback_prompt`.
+- a fact's name + a value → stored as **confirmed** (direct answer), `revised_ack`, prompt again;
+  at most 3 corrections, then `readback_limit` and evaluate;
+- children's name with a count but no ages → the ages sub-loop in `CONFIRM_FACT`, then read back again;
+- yes / ok / "go ahead" / `NO_REPLY` → evaluate (confirms nothing new);
+- bare "no" / "wrong" / a bare number → `readback_which`;
+- an owner-supplied go-ahead phrase anywhere in the reply ("అంతా సరిగానే ఉంది", "next"), not negated, and with no correction in the same reply → results, nothing new confirmed (D97);
+- an unclear reply → a re-ask, then the short `readback_retry`, not the whole prompt again (D98);
+- anything else → failure `invalid_answer`, `reask_rephrase`, prompt again;
+- "repeat" → read everything back again.
 
 **Evaluate:** run `evaluateAll`. Effects: `LOG rule_decision` per rule and `LOG scheme_result`
 per scheme, `SHOW_RESULTS` (cards), then speak the results (§7). If any scheme is `MAY_QUALIFY`,
@@ -124,8 +147,15 @@ take the first missing fact (in `CONFIRMATION_ORDER`) that is not yet in `askedM
 re-asked **at most once**. If every missing fact is already in `askedMissing`, go on.
 Next state `RESULTS`, then immediately `SMS_OFFER` (speak `sms_offer`).
 
-### RESULTS / SMS_OFFER
-Parse the reply as yes / no (lexicon `yes`, `no`; **here** a plain yes is fine — this is not a
+### RESULTS / SMS_OFFER (and CLARIFY, D56)
+First, CLARIFY intents (lexicon groups, any language), each followed by `sms_offer` again:
+- `documents` ("documents", "papers", "office", "పత్రాలు", "कागज़") → one `clarify_docs`
+  line per scheme that is Qualifies or May qualify; `clarify_none` if there is none;
+- `why` ("why", "ఎందుకు", "क्यों") → the headline of each scheme that is not Qualifies (it names the
+  failed rule or the missing fact), or every headline if all qualify;
+- `repeat` → the results again.
+
+Then parse the reply as yes / no (lexicon `yes`, `no`; **here** a plain yes is fine — this is not a
 deciding fact):
 - yes → build `SmsPreview` (§8), effects `SHOW_SMS`, `SPEAK sms_shown`, `SPEAK goodbye`,
   state `CLOSED`, `closedReason = 'finished'`.
@@ -138,11 +168,30 @@ Ignores everything. Returns the same state and no effects.
 
 ## 7. How results are spoken
 
-For each `SchemeResult`, in scheme order, speak exactly one headline line plus, for
-`QUALIFIES`, nothing more; for `DOES_NOT_QUALIFY` the first failed rule; for `MAY_QUALIFY` the
-first missing fact. Then once: `docs_office` for schemes that are `QUALIFIES` or `MAY_QUALIFY`.
-Then `sample_notice` if any scheme has `status === 'SAMPLE'`. Sentences stay under 20 words.
-The model/LLM generates nothing here: the text is `phrase(key, lang, params)`.
+- **Web app (`channel: 'web'`, D43):** one line, `results_summary` ("You meet the written
+  rules for N of 5 schemes; the details are on screen; sample rules"). The cards carry every
+  verdict, rule, document and source.
+- **Call (`channel: 'call'`, D56 as amended by D61 and D123):** first the same `results_summary`
+  line as the web app, then one plain line for each scheme she qualifies or may qualify for, in order
+  (`call_result_qualifies` with her stated values through `call_reason`, `call_result_may` with the
+  missing fact). Schemes she does not qualify for are not read out; their cards stay on screen and
+  "why" reads them with `call_result_not`. `sample_notice` is not said separately (`results_summary`
+  already says the rules are samples). **No rule IDs are spoken**; they stay on the cards and in the SMS. Documents and office only on request
+  (CLARIFY); "why" uses the same plain line. The helpline offer and out-of-scope replies use
+  `call_helpline_offer` (an opening with nothing heard goes to the first question, D113), so a placeholder is never spoken.
+
+Sentences stay under 20 words. No model generates anything here: the text is
+`phrase(key, lang, params)`.
+
+## 7a. Smoothing after the reducer (D94, D95)
+
+`smoothEffects` (`src/conversation/smoothLines.ts`) runs on the reducer's effects in both channels before
+anything is spoken; the reducer never sees it. After a turn that confirmed a fact by her value, a short
+acknowledgement (`ack_thanks`, `ack_got_it`, `ack_okay`, rotated by fact, never a value) goes before the next
+question or the read-back intro, in languages listed in `ACK_LANGS` (English until the owner words te/hi).
+Each `readback_line` becomes a per-fact sentence (`readback_age` "You are 39 years old.", …); te/hi keep
+today's "name: value" text. On the call, the turn service joins an acknowledgement and the line after it
+into one `CallLine` unless that line has an approved clip (D95).
 
 ## 8. SMS preview
 
@@ -153,19 +202,19 @@ never sends. `sent` is the literal `false`.
 
 `PhraseKey` is a union type in `keys.ts`. `phrase(key, lang, params): SpokenLine` looks up
 `PHRASES[lang][key]`, falls back to English if missing (`fallbackLanguageUsed = true`), and
-fills `{placeholders}`. A test fails if any key is missing in `en` or `te`. Hindi is optional
-in v1 (D3).
+fills `{placeholders}`. A test fails if any key is missing in `en`, `te` or `hi` (Hindi is
+complete, D40).
 
 | Key | English (canonical) | Telugu — **DRAFT, needs native review** |
 |---|---|---|
 | `greeting` | Hello, I am Bharosa, an AI helper, not a person. Please tell me about your family and your work. | నమస్కారం, నేను భరోసా. నేను ఒక AI సహాయకుడిని, మనిషిని కాను. మీ కుటుంబం గురించి, మీరు చేసే పని గురించి చెప్పండి. |
 | `ask_age` | How old are you? Say the number. | మీ వయసు ఎంత? సంఖ్య చెప్పండి. |
-| `ask_maritalStatus` | Are you widowed, married or single? Say one word. | మీరు వితంతువా, వివాహితా, లేదా అవివాహితా? ఒక్క మాట చెప్పండి. |
+| `ask_maritalStatus` | What is your marital status? Say it in your own words. (D52: no options named) | మీ వివాహ పరిస్థితి ఏమిటి? మీ మాటల్లో చెప్పండి. (DRAFT) |
 | `ask_children` | How many children do you have, and how old is each? | మీకు ఎంతమంది పిల్లలు ఉన్నారు, ఒక్కొక్కరి వయసు ఎంత? |
 | `ask_landAcres` | How many acres of land do you own? Say zero if none. | మీకు ఎన్ని ఎకరాల భూమి ఉంది? లేకపోతే సున్నా అని చెప్పండి. |
 | `ask_monthlyIncome` | What is your monthly income? Say the number. | మీ నెల ఆదాయం ఎంత? సంఖ్య చెప్పండి. |
 | `ask_rationCard` | Say "I have a ration card" or "I don't have one". | "నా దగ్గర రేషన్ కార్డు ఉంది" లేదా "నా దగ్గర లేదు" అని చెప్పండి. |
-| `reask_value` | Please say the value, not just yes. | దయచేసి విలువ చెప్పండి, కేవలం అవును అంటే చాలదు. |
+| `reask_value` | Just the answer itself, please. (D93) | దయచేసి విలువ చెప్పండి, కేవలం అవును అంటే చాలదు. |
 | `low_confidence` | Sorry, I could not hear that. Please say it again. | క్షమించండి, నాకు వినబడలేదు. దయచేసి మళ్ళీ చెప్పండి. |
 | `helpline_offer` | You can also type your answer, or call {helpline}. | మీరు టైప్ చేసి కూడా చెప్పవచ్చు, లేదా {helpline} కి కాల్ చేయండి. |
 | `out_of_scope` | I can help with welfare schemes such as pension, scholarship and ration card. Please tell me about your family. For a person, call {helpline}. | (author + review) |
@@ -190,18 +239,19 @@ is recorded. The dev must not "improve" Telugu wording on its own.
 
 ## 10. Parsing direct answers (`confirmAnswer.ts`)
 
-`parseAnswer(fact: FactKey, text: string, lang: Lang): ParseResult`
+`parseAnswer(fact: FactKey, text: string, lexicon: Lexicon, known: KnownChildren | null = null): ParseResult`
 (`value` | `skip` | `invalid`). Pure. All number handling goes through
 `extraction/numbers.ts`. Lexicons come from `data/lexicon/*.json`.
 
 | Fact | Accepts | Rejects (`invalid`) |
 |---|---|---|
-| `age` | exactly one integer 0..120 (digits or number words in te/hi/en) | none found, >1 distinct numbers, out of range |
-| `maritalStatus` | exactly one class from the lexicon: widowed / married / single | none or more than one class |
-| `children` | count `n` followed by exactly `n` ages (0..25), or a "none" word → `{count:0, ages:[]}` | ages count ≠ n, only ages, no numbers |
-| `landAcres` | one number (decimals allowed) or a "zero/none" word → 0 | none found, >1 numbers |
+| `age` | exactly one integer 1..120 (digits or number words in te/hi/en); 0 is never her age (D69) | none found, >1 distinct numbers, out of range |
+| `maritalStatus` | exactly one class from the lexicon: widowed / married / separated / divorced / single, in her own words (D52) | none (→ "say it another way", never the nearest class) or more than one class |
+| `children` | count `n` followed by exactly `n` ages (0..60, D43), or a "none" word → `{count:0, ages:[]}`; counts by kind add up ("two sons and a daughter" = 3), "twins" = 2, "8 months" = 0 (D52) | ages count ≠ n, grandchildren (`reask_own_children`), no numbers |
+| `landAcres` | one number (decimals allowed), acres plus guntas (40 guntas = 1 acre, D52), or a "zero/none" word → 0 | none found, >1 numbers |
 | `monthlyIncome` | one amount; handles `thousand / వేలు / हज़ार`, `lakh / లక్ష / लाख`, `hundred / వంద / सौ`, digits | none found, >1 amounts |
-| `rationCard` | an utterance containing a phrase from lexicon `rationCard.has` (true) or `rationCard.hasNot` (false) | **bare** yes/no/ok/అవును/లేదు/हाँ/नहीं, both polarities present, neither present |
+| `rationCard` | an utterance containing a phrase from lexicon `rationCard.has` (true: incl. white / food-security / Antyodaya card) or `rationCard.hasNot` (false: incl. "applied, not received") | **bare** yes/no/ok/అవును/లేదు/हाँ/नहीं, both polarities, neither, another card named (`reask_not_ration`) |
+| `age` (extra, D52) | a number said about another person (husband, son, …) is dropped first | a birth year (`reask_age_years`) |
 
 `skip` is recognised first for every fact via lexicon `dontKnow`. A bare "yes" is never a value
 for any fact.
@@ -228,3 +278,22 @@ what was heard; adding children's ages to a heard count is not a correction.
 
 Both must extract: `maritalStatus: widowed`, `children.count: 2`, `occupation` (present), and
 `schemeKeywordFound` may be false — facts alone are enough to proceed.
+
+## 12. Call stages (DoD 4)
+
+| Stage | State | She says | Bharosa says / shows |
+|---|---|---|---|
+| Connect | — | joins the room | (call only) `call_disclosure`: automated simulation, sample rules |
+| Greeting | `GREETING` → `DESCRIBE` | — | `greeting`: an AI, not a person; tell me about your family and work |
+| Describe | `DESCRIBE` | her situation, any language | facts table shows what was **heard** |
+| Confirm | `CONFIRM_FACT` ×N | each value, in her words | one neutral question per deciding fact; children's ages sub-loop |
+| Read-back | `READBACK` | a correction by value, or "go ahead" / silence | what was noted; `revised_ack` per correction |
+| Results | `RESULTS` | — | one plain line per scheme with the deciding rule in words and her stated value, no rule IDs (call, §7, D61) / one-line summary + cards with rule IDs (web) |
+| Follow-up | `CONFIRM_FACT` | the missing value, or "don't know" | `ask_missing` once per missing fact, then results again |
+| Clarify | `SMS_OFFER` | "documents", "why", "repeat" | `clarify_docs` (`clarify_docs_sample` for a SAMPLE scheme, D60), headlines, results again |
+| SMS | `SMS_OFFER` → `SMS_PREVIEW` | yes / no | preview shown, never sent |
+| Close | `CLOSED` | — | `goodbye`; the agent leaves the room |
+
+Any stage: opt-out closes at once; two unclear turns offer typing and the helpline; on the call,
+silence re-prompts once and closes politely on the second, and the time cap closes with
+`call_time_up` (D51).

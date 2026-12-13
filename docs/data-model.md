@@ -1,6 +1,8 @@
 # Data model and output contracts
 
-All types live in `src/domain/types.ts` (domain) or `src/ports/*.ts` (port interfaces).
+Domain types live in `src/domain/types.ts`, output contracts and `StateName` in
+`src/domain/outputs.ts`, conversation types (`SessionState`, `MachineContext`) in
+`src/conversation/state.ts` and `src/conversation/turn.ts`, and port interfaces in `src/ports/*.ts`.
 All JSON is validated with zod at load. **No type may be widened to `any` or `unknown` to make
 something compile.**
 
@@ -18,7 +20,7 @@ export type FactKey =
   | 'rationCard'
   | 'occupation';
 
-export type MaritalStatus = 'widowed' | 'married' | 'single';
+export type MaritalStatus = 'widowed' | 'married' | 'separated' | 'divorced' | 'single'; // D52
 
 export interface Children {
   count: number;      // integer >= 0
@@ -26,7 +28,7 @@ export interface Children {
 }
 
 export interface FactValueMap {
-  age: number;                // integer 0..120
+  age: number;                // integer 1..120
   maritalStatus: MaritalStatus;
   children: Children;
   landAcres: number;          // >= 0, decimals allowed
@@ -120,6 +122,10 @@ export interface SchemeFile {
 
 ### Example (all values SAMPLE — thresholds are NOT real eligibility rules)
 
+Three of the five schemes in `data/schemes/telangana.json`, abridged (only `en` text shown;
+the file also has `te` and `hi`, and `housing_support` and `skills_training`). Every rule carries
+its own provenance (D35).
+
 ```json
 {
   "state": "telangana",
@@ -132,11 +138,14 @@ export interface SchemeFile {
       "sourceUrl": "SOURCE-URL-PLACEHOLDER",
       "rules": [
         { "id": "R1", "description": { "en": "You are widowed" },
-          "condition": { "fact": "maritalStatus", "op": "eq", "value": "widowed" } },
+          "condition": { "fact": "maritalStatus", "op": "eq", "value": "widowed" }, "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER", "lastVerifiedAt": null },
         { "id": "R2", "description": { "en": "You are 18 or older" },
-          "condition": { "fact": "age", "op": "gte", "value": 18 } },
+          "condition": { "fact": "age", "op": "gte", "value": 18 }, "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER", "lastVerifiedAt": null },
         { "id": "R3", "description": { "en": "Your monthly income is under 10000 rupees" },
-          "condition": { "fact": "monthlyIncome", "op": "lt", "value": 10000 } }
+          "condition": { "fact": "monthlyIncome", "op": "lt", "value": 10000 }, "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER", "lastVerifiedAt": null }
       ],
       "documents": { "en": ["SAMPLE document 1", "SAMPLE document 2"] },
       "office": { "en": "OFFICE-PLACEHOLDER" }
@@ -149,9 +158,11 @@ export interface SchemeFile {
       "sourceUrl": "SOURCE-URL-PLACEHOLDER",
       "rules": [
         { "id": "R1", "description": { "en": "You have a child under 18" },
-          "condition": { "fact": "hasChildUnder18", "op": "eq", "value": true } },
+          "condition": { "fact": "hasChildUnder18", "op": "eq", "value": true }, "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER", "lastVerifiedAt": null },
         { "id": "R2", "description": { "en": "Your monthly income is under 20000 rupees" },
-          "condition": { "fact": "monthlyIncome", "op": "lt", "value": 20000 } }
+          "condition": { "fact": "monthlyIncome", "op": "lt", "value": 20000 }, "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER", "lastVerifiedAt": null }
       ],
       "documents": { "en": ["SAMPLE document 1"] },
       "office": { "en": "OFFICE-PLACEHOLDER" }
@@ -164,9 +175,11 @@ export interface SchemeFile {
       "sourceUrl": "SOURCE-URL-PLACEHOLDER",
       "rules": [
         { "id": "R1", "description": { "en": "You do not already have a ration card" },
-          "condition": { "fact": "rationCard", "op": "eq", "value": false } },
+          "condition": { "fact": "rationCard", "op": "eq", "value": false }, "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER", "lastVerifiedAt": null },
         { "id": "R2", "description": { "en": "Your monthly income is under 15000 rupees" },
-          "condition": { "fact": "monthlyIncome", "op": "lt", "value": 15000 } }
+          "condition": { "fact": "monthlyIncome", "op": "lt", "value": 15000 }, "status": "SAMPLE",
+          "sourceUrl": "SOURCE-URL-PLACEHOLDER", "lastVerifiedAt": null }
       ],
       "documents": { "en": ["SAMPLE document 1"] },
       "office": { "en": "OFFICE-PLACEHOLDER" }
@@ -257,9 +270,12 @@ rule IDs, and flag `truncated` in the log.
 ## 5. Conversation types (summary — full detail in `conversation-flow.md`)
 
 ```ts
+// src/domain/outputs.ts
 export type StateName =
-  | 'GREETING' | 'DESCRIBE' | 'CONFIRM_FACT' | 'RESULTS'
+  | 'GREETING' | 'DESCRIBE' | 'CONFIRM_FACT' | 'READBACK' | 'RESULTS'   // READBACK: D45
   | 'SMS_OFFER' | 'SMS_PREVIEW' | 'CLOSED';
+
+// src/conversation/state.ts
 
 export interface SessionState {
   state: StateName;
@@ -275,6 +291,22 @@ export interface SessionState {
   closedReason: 'opt_out' | 'finished' | null;
   heard: ExtractedFacts;              // D31: extracted values, kept for the facts table
   awaitingAgesFor: number | null;     // D42: children count given without ages, while their ages are asked
+  readbackDone: boolean;              // D45: the read-back runs once per call
+  readbackCorrections: number;        // D45: corrections made at the read-back (capped)
+  langCandidate: LangCandidate | null; // D58: another script heard that has not switched the language yet
+}
+
+// src/conversation/language.ts
+export interface LangCandidate { lang: Lang; turns: number }
+
+// src/conversation/turn.ts: what the reducer is given besides the state and the event
+export type Channel = 'web' | 'call';
+export interface MachineContext {
+  schemes: readonly Scheme[];
+  extractor: Extractor;
+  lexicon: Lexicon;
+  phrase: PhraseFn;
+  channel: Channel;                   // D61: presentation only; domain and extraction never see it
 }
 ```
 
@@ -351,3 +383,21 @@ export interface AsyncExtractor {
 
 `ExtractionResultSchema` (zod) validates any `ExtractionResult` from outside the app. It rejects
 unknown keys, free text, and values outside the ranges in §1.
+
+## 7. Call contract (D46, D61; zod in `src/conversation/callContract.ts`)
+
+The call channel adds no new user-visible output: the agent speaks `SpokenLine`s and the page
+shows the same `FactsTableRow`, `ResultCard` and `SmsPreview`. The wire shapes are:
+
+```ts
+type CallLine = { key: PhraseKey; lang: Lang; text: string; clip: string | null };   // a SpokenLine plus an approved clip
+type CallView = {
+  lang: Lang; state: StateName; currentFact: FactKey | null; skipped: FactKey[];
+  facts: FactsTableRow[]; results: ResultCard[] | null; sms: SmsPreview | null;
+  lines: CallLine[];                                                                // this turn's captions
+};
+type CallMessage = { kind: 'view'; view: CallView } | { kind: 'unavailable' };      // topic 'bharosa.view'
+type TypedMessage = { text: string };                                                // topic 'bharosa.typed'
+```
+
+`TurnRequest` / `TurnResponse` (the `/turn` HTTP body) are listed in `docs/voice-call.md`.
