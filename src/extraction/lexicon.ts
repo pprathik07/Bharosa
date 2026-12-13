@@ -28,6 +28,8 @@ const LexiconFileSchema = z
     no: PhraseListSchema,
     ack: PhraseListSchema,
     optOut: PhraseListSchema,
+    /** Words that may stand next to a stop word and still close the call ("please stop now", D80). */
+    stopExtras: PhraseListSchema,
     negation: PhraseListSchema,
     repeat: PhraseListSchema,
     none: PhraseListSchema,
@@ -46,6 +48,8 @@ const LexiconFileSchema = z
     noIncome: PhraseListSchema,
     oneChild: PhraseListSchema,
     proceed: PhraseListSchema,
+    /** Owner-supplied go-ahead phrases that count anywhere in a read-back reply, never in another state (D97). */
+    readbackGoAhead: PhraseListSchema,
     documents: PhraseListSchema,
     why: PhraseListSchema,
     relatives: PhraseListSchema,
@@ -56,6 +60,12 @@ const LexiconFileSchema = z
     childSingular: PhraseListSchema,
     /** "one is 20", "the other one": a "one" that points at a child, never a count or an age (D77). */
     childEach: PhraseListSchema,
+    /** "saath (saal)": sixty only as the whole answer to the age question; elsewhere it means "with" (D85). */
+    bareSixty: PhraseListSchema,
+    /** Beginnings of the one word for widow: the recogniser's different spellings of it all start with one (D102). */
+    widowStems: PhraseListSchema,
+    /** "thousands", "lakhs": an amount only after a number; alone they are asked again (D106). */
+    pluralMultipliers: PhraseListSchema,
     guntaUnits: PhraseListSchema,
     bornIn: PhraseListSchema,
     notRationCard: PhraseListSchema,
@@ -98,6 +108,7 @@ export const PHRASE_GROUPS = [
   'no',
   'ack',
   'optOut',
+  'stopExtras',
   'negation',
   'repeat',
   'none',
@@ -116,6 +127,7 @@ export const PHRASE_GROUPS = [
   'noIncome',
   'oneChild',
   'proceed',
+  'readbackGoAhead',
   'documents',
   'why',
   'relatives',
@@ -125,6 +137,9 @@ export const PHRASE_GROUPS = [
   'grandchildren',
   'childSingular',
   'childEach',
+  'bareSixty',
+  'widowStems',
+  'pluralMultipliers',
   'guntaUnits',
   'bornIn',
   'notRationCard',

@@ -123,6 +123,17 @@
       }
     },
     {
+      "id": "te-marital-married-vivaham",
+      "lang": "te",
+      "category": "marital",
+      "kind": "answer",
+      "fact": "maritalStatus",
+      "text": "వివాహం అయిపోయింది",
+      "expect": {
+        "value": "married"
+      }
+    },
+    {
       "id": "hi-marital-divorced",
       "lang": "hi",
       "category": "marital",
@@ -1022,6 +1033,172 @@
       "expect": {
         "value": true
       }
+    },
+    {
+      "id": "te-ration-reversed",
+      "lang": "te",
+      "category": "ration",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "rationCard",
+      "text": "లేదు నా దగ్గర",
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "id": "te-readback-all-fine-next",
+      "lang": "te",
+      "category": "mixed",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "call",
+      "steps": [
+        "మా ఆయన చనిపోయారు, ఇద్దరు పిల్లలు",
+        "ముప్పై ఐదు",
+        "వితంతువుని",
+        "ఇద్దరు పిల్లలు, పది, ఏడు",
+        "భూమి లేదు",
+        "ఆరు వేలు",
+        "రేషన్ కార్డు ఉంది",
+        "ఏం లేదు అంతా సరిగానే ఉంది. next ఏంటి?"
+      ],
+      "expect": {
+        "state": "SMS_OFFER",
+        "confirmed": {
+          "age": 35,
+          "maritalStatus": "widowed",
+          "landAcres": 0,
+          "monthlyIncome": 6000,
+          "rationCard": true
+        }
+      }
+    },
+    {
+      "id": "te-widow-vidhavaralini",
+      "lang": "te",
+      "category": "marital",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "maritalStatus",
+      "text": "విధవరాలిని",
+      "expect": {
+        "value": "widowed"
+      }
+    },
+    {
+      "id": "te-asr-widow-variants-1",
+      "lang": "te",
+      "category": "marital",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "maritalStatus",
+      "text": "మా ఆయన చడిపోయారు. So విదేవరాలి.",
+      "expect": {
+        "value": "widowed"
+      }
+    },
+    {
+      "id": "te-asr-widow-variants-2",
+      "lang": "te",
+      "category": "marital",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "maritalStatus",
+      "text": "విదవరాలు.",
+      "expect": {
+        "value": "widowed"
+      }
+    },
+    {
+      "id": "te-asr-widow-variants-3",
+      "lang": "te",
+      "category": "marital",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "maritalStatus",
+      "text": "విధవా",
+      "expect": {
+        "value": "widowed"
+      }
+    },
+    {
+      "id": "te-asr-widow-variants-4",
+      "lang": "te",
+      "category": "marital",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "maritalStatus",
+      "text": "విధేవురాలు అంటే అర్థం కాదా?",
+      "expect": {
+        "value": "widowed"
+      }
+    },
+    {
+      "id": "te-asr-income-lakh-garbled",
+      "lang": "te",
+      "category": "income",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "monthlyIncome",
+      "text": "లక్షా జాగూరు వేలు.",
+      "expect": {
+        "invalid": "any"
+      }
+    },
+    {
+      "id": "te-asr-income-lakh-and-fifty",
+      "lang": "te",
+      "category": "income",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "answer",
+      "fact": "monthlyIncome",
+      "text": "లక్షా యాభై వేలు",
+      "expect": {
+        "value": 150000
+      }
+    },
+    {
+      "id": "te-readback-go-ahead-variants",
+      "lang": "te",
+      "category": "mixed",
+      "tags": [
+        "text utterances"
+      ],
+      "kind": "call",
+      "steps": [
+        "మా ఆయన చనిపోయారు, ఇద్దరు పిల్లలు",
+        "ముప్పై ఐదు",
+        "వితంతువుని",
+        "ఇద్దరు పిల్లలు, పది, ఏడు",
+        "భూమి లేదు",
+        "ఆరు వేలు",
+        "రేషన్ కార్డు ఉంది",
+        "ముందుకి వెళ్ళండి."
+      ],
+      "expect": {
+        "state": "SMS_OFFER",
+        "confirmed": {
+          "monthlyIncome": 6000
+        }
+      }
     }
   ],
   "runHistory": [
@@ -1042,13 +1219,21 @@
       "items": 76,
       "passed": 69,
       "found": "20 new items shaped like recognised speech: 13 / 20 passed. Three are unsafe (an income read as 6 or 8 rupees: 'hajar', 'tousand', and a number split across two transcripts) and are caught only by the read-back; four are safe re-asks (joined Telugu words, Hinglish 'saath'). Kept as failures, not tuned; fixes need owner decisions (D65). One more item added the same day while writing the live-test script (code-mixed 'ration card ఉంది'): it fails too (safe re-ask), hence 77 items / 69 passed in the report."
+    },
+    {
+      "date": "13 Dec 2026, before the pre-finale fixes",
+      "items": 77,
+      "passed": 69,
+      "found": "Baseline before D80-D86. Eight known failures: two unsafe income readings ('hajar', 'tousand'), one unsafe split income, and five safe re-asks (saath, two joined Telugu numbers, a split Telugu age, English 'ration card' with Telugu 'undi')."
+    },
+    {
+      "date": "13 Dec 2026, after D81-D86",
+      "items": 77,
+      "passed": 73,
+      "found": "Moved out of knownFailures: hinglish-asr-income-hajar and en-asr-income-tousand (D81 spellings), hinglish-asr-age-saath (D85), te-mixed-ration-english-words (D84). hi-asr-split-income stays: 'aath' alone is now a safe re-ask (D81 floor), but a bare 'hazaar' after it still reads as 1,000. No item was changed to pass."
     }
   ],
   "knownFailures": [
-    {
-      "id": "hinglish-asr-age-saath",
-      "why": "'saath' is read as 'with' (D42 guard), so a romanised 'sixty' is refused and asked again. Safe (nothing wrong is confirmed) but she must say it another way."
-    },
     {
       "id": "te-asr-age-compound-joined",
       "why": "Telugu number words are matched as separate words; a recogniser that joins them (అరవైరెండు) gives no number, so the question is asked again."
@@ -1058,24 +1243,12 @@
       "why": "Same as the joined age: ఆరువేలు as one word is not split into six + thousand, so income is asked again."
     },
     {
-      "id": "hinglish-asr-income-hajar",
-      "why": "Unsafe: 'hajar' (without the z) is not in the lexicon, so 'aath hajar' is read as 8 rupees. The read-back says the amount, which is the only catch today."
-    },
-    {
-      "id": "en-asr-income-tousand",
-      "why": "Unsafe: the misspelling 'tousand' is not known, so 'six tousand' is read as 6 rupees. The read-back says the amount, which is the only catch today."
-    },
-    {
       "id": "te-asr-split-age",
       "why": "Each final transcript is its own answer (no joining, D65): అరవై confirms 60, then రెండు is taken as the answer to the next question. The read-back would show 60."
     },
     {
       "id": "hi-asr-split-income",
-      "why": "Unsafe: each final transcript is its own answer (no joining, D65), so 'आठ' alone confirms an income of 8 rupees before 'हज़ार' arrives. The read-back says the amount, which is the only catch today."
-    },
-    {
-      "id": "te-mixed-ration-english-words",
-      "why": "Found while writing the live-test script (8 Dec): English 'ration card' with Telugu 'ఉంది' is refused, though రేషన్ కార్డు ఉంది works. Safe (asked again); a lexicon change is the owner's call."
+      "why": "Each final transcript is its own answer (no joining, D65). Since D81, 'आठ' alone (8 rupees) is below the floor and asked again, which is safe; but her next reply, a bare 'हज़ार', is a real way to say a thousand and confirms 1,000 instead of 8,000. Still unsafe at that step; the read-back says the amount, which is the catch. D76 endpointing makes the split itself rarer."
     }
   ]
 }

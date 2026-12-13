@@ -1,8 +1,8 @@
 /**
  * @name clarify.test.ts
- * @functionality After the results: documents, why and repeat answer from scheme data; on a call each scheme gets its own spoken verdict.
+ * @functionality After the results: documents, why and repeat answer from scheme data; on a call the summary, then a verdict only for schemes she qualifies or may qualify for (D123).
  * @layer tests
- * @see docs/decisions.md D56, docs/conversation-flow.md §6
+ * @see docs/decisions.md D56, D123, docs/conversation-flow.md §6
  */
 import { describe, expect, it } from 'vitest';
 import { reduce } from '../../src/conversation/machine';
@@ -61,14 +61,19 @@ describe('CLARIFY after the results', () => {
   });
 });
 
-describe('spoken results on a call (D56, D61)', () => {
-  it('speaks one verdict per scheme and the sample notice; the browser keeps one summary', () => {
+describe('spoken results on a call (D61, D123)', () => {
+  it('says the summary first, then a verdict only for schemes she qualifies or may qualify for', () => {
     const before = startedWith(caseInputs.sampleSentence, A.age, A.maritalStatus, A.children, A.landAcres, A.monthlyIncome, A.rationCard).state;
-    const call = spokenKeys(reduce(before, typed(A.readbackOk), machineContext('call')).effects);
-    expect(call.filter((k) => k.startsWith('call_result_'))).toHaveLength(5);
+    const effects = reduce(before, typed(A.readbackOk), machineContext('call')).effects;
+    const cards = effects.flatMap((e) => (e.type === 'SHOW_RESULTS' ? e.cards : []));
+    const open = cards.filter((card) => card.outcome !== 'DOES_NOT_QUALIFY').length;
+    const call = spokenKeys(effects);
+    expect(cards).toHaveLength(5);
+    expect(call[0]).toBe('results_summary');
+    expect(call.filter((k) => k.startsWith('call_result_'))).toHaveLength(open);
+    expect(call).not.toContain('call_result_not');
     expect(call.filter((k) => k.startsWith('result_'))).toHaveLength(0);
-    expect(call).toContain('sample_notice');
-    expect(call).not.toContain('results_summary');
+    expect(call).not.toContain('sample_notice');
     const browser = spokenKeys(reduce(before, typed(A.readbackOk), ctx).effects);
     expect(browser).toContain('results_summary');
   });

@@ -17,13 +17,20 @@ import { findNumbers } from './numbers';
 
 const NEAR = 3;
 
+/** Words that begin with one of the stems; a stem is one word long (D102). */
+function stemSpans(tokens: readonly Token[], stems: readonly Phrase[]): Span[] {
+  const starts = stems.flatMap((stem) => (stem.length === 1 && stem[0] !== undefined ? [stem[0]] : []));
+  return tokens.flatMap((token, i) => (token.kind === 'word' && starts.some((start) => token.text.startsWith(start)) ? [{ start: i, end: i + 1 }] : []));
+}
+
 export function matchMaritalStatus(tokens: readonly Token[], lexicon: Lexicon): MaritalStatus[] {
   // "not married" must not also count as "married", and "husband left me" must never read as widowed,
   // so the more specific classes mask their words first (D52).
   let remaining: Token[] = [...tokens];
   const found: MaritalStatus[] = [];
   for (const status of ['separated', 'divorced', 'single', 'widowed', 'married'] as const satisfies readonly MaritalStatus[]) {
-    const spans = findPhrases(remaining, lexicon.maritalStatus[status]);
+    const words = findPhrases(remaining, lexicon.maritalStatus[status]);
+    const spans = status === 'widowed' ? [...words, ...stemSpans(remaining, lexicon.groups.widowStems)] : words;
     if (spans.length > 0) found.push(status);
     remaining = maskSpans(remaining, spans);
   }

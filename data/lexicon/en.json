@@ -38,6 +38,14 @@
     "end the call",
     "end call"
   ],
+  "stopExtras": [
+    "please",
+    "plz",
+    "now",
+    "it",
+    "the call",
+    "call"
+  ],
   "negation": [
     "don't",
     "dont",
@@ -212,6 +220,9 @@
     "everything is right",
     "fine"
   ],
+  "readbackGoAhead": [
+    "next"
+  ],
   "documents": [
     "documents",
     "document",
@@ -304,6 +315,14 @@
     "the elder one",
     "the older one",
     "the younger one"
+  ],
+  "bareSixty": [],
+  "widowStems": [],
+  "pluralMultipliers": [
+    "thousands",
+    "lakhs",
+    "crores",
+    "hundreds"
   ],
   "guntaUnits": [
     "guntas",
@@ -511,6 +530,9 @@
     "multipliers": {
       "hundred": 100,
       "thousand": 1000,
+      "tousand": 1000,
+      "thousend": 1000,
+      "thausand": 1000,
       "k": 1000,
       "lakh": 100000,
       "lakhs": 100000,

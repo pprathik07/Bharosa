@@ -45,14 +45,17 @@ describe('the owner test call, replayed', () => {
     expect(spokenKeys(reduce(atStatus, typed('Married and widowed'), ctx).effects)).toEqual(['reask_one', 'ask_maritalStatus']);
   });
 
-  it('"4" then the ages confirms four children, with no failure counted', () => {
+  it('"4" then the ages confirms four children; the count is not a failure', () => {
     const atChildren = startedWith(opening, '25 years old', 'widowed').state;
     expect(atChildren.currentFact).toBe('children');
     const four = reduce(atChildren, typed('4'), ctx);
     expect(spokenKeys(four.effects)).toEqual(['reask_child_ages']);
     expect(four.state.consecutiveFailures).toBe(0);
     expect(four.state.facts.children).toMatchObject({ status: 'heard', value: { count: 4, ages: [] } });
-    const ages = reduce(four.state, typed('14, 13, 12 and 12'), ctx);
+    // A 14-year-old for a mother of 25 is within MIN_MOTHER_CHILD_GAP, so it is asked once; her repeat is kept (D86).
+    const doubted = reduce(four.state, typed('14, 13, 12 and 12'), ctx);
+    expect(spokenKeys(doubted.effects)[0]).toBe('reask_child_age_close');
+    const ages = reduce(doubted.state, typed('14, 13, 12 and 12'), ctx);
     expect(ages.state.facts.children).toMatchObject({ status: 'confirmed', value: { count: 4, ages: [14, 13, 12, 12] } });
     expect(ages.state.currentFact).not.toBe('children');
   });

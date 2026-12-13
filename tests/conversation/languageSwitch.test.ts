@@ -88,7 +88,9 @@ describe('ASR junk on the speech channel', () => {
 describe('numbers and goodbye words', () => {
   it('crore and the mis-heard forms of velu', () => {
     expect(parseAnswer('monthlyIncome', '15 velocity', LEXICON)).toEqual({ kind: 'value', fact: 'monthlyIncome', value: 15000 });
-    expect(parseAnswer('landAcres', 'one crore', LEXICON)).toMatchObject({ kind: 'value', value: 10000000 });
+    // Crore is an income word; as land it is refused and asked again (D82).
+    expect(parseAnswer('monthlyIncome', 'one crore', LEXICON)).toMatchObject({ kind: 'value', value: 10000000 });
+    expect(parseAnswer('landAcres', 'one crore', LEXICON)).toEqual({ kind: 'invalid' });
   });
 
   it.each(['bye', 'cut the call', 'ఫోన్ పెట్టేయండి', 'फ़ोन रख दो', 'call band karo'])('"%s" ends the call', (text) => {

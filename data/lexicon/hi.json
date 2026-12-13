@@ -54,6 +54,7 @@
     "call cut karo",
     "phone rakh do"
   ],
+  "stopExtras": [],
   "negation": [
     "मत",
     "mat"
@@ -216,6 +217,7 @@
     "sab sahi hai",
     "sab theek hai"
   ],
+  "readbackGoAhead": [],
   "documents": [
     "कागज़",
     "कागज",
@@ -301,6 +303,14 @@
     "beti"
   ],
   "childEach": [],
+  "bareSixty": [
+    "saath",
+    "sath",
+    "saath saal",
+    "sath saal"
+  ],
+  "widowStems": [],
+  "pluralMultipliers": [],
   "guntaUnits": [
     "गुंटा",
     "गुंटे",
@@ -657,6 +667,9 @@
       "sau": 100,
       "hazaar": 1000,
       "hazar": 1000,
+      "hajar": 1000,
+      "hajaar": 1000,
+      "haajar": 1000,
       "करोड़": 10000000,
       "करोड": 10000000,
       "crore": 10000000,

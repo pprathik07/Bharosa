@@ -118,7 +118,7 @@ export class Turn {
   }
 
   outOfScope(): this {
-    return this.ctx.channel === 'call' ? this.speak('call_out_of_scope') : this.speak('out_of_scope', helplineParams());
+    return this.speak('out_of_scope', helplineParams());
   }
 
   done(): Transition {

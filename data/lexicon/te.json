@@ -42,6 +42,7 @@
     "phone petteyandi",
     "call cut cheyandi"
   ],
+  "stopExtras": [],
   "negation": [],
   "repeat": [
     "మళ్ళీ చెప్పండి",
@@ -181,6 +182,8 @@
   "proceed": [
     "ముందుకు వెళ్ళండి",
     "ముందుకు వెళ్లండి",
+    "ముందుకు కొనసాగండి",
+    "ముందుకి వెళ్ళండి",
     "ముందుకు",
     "సరిగా ఉంది",
     "అంతా సరిగా ఉంది",
@@ -189,6 +192,11 @@
     "mundhuku vellandi",
     "munduku vellandi",
     "antha sariga undi"
+  ],
+  "readbackGoAhead": [
+    "అంతా సరిగానే ఉంది",
+    "సరిగానే ఉంది",
+    "నెక్స్ట్"
   ],
   "documents": [
     "పత్రాలు",
@@ -275,6 +283,27 @@
     "kuthuru"
   ],
   "childEach": [],
+  "bareSixty": [],
+  "widowStems": [
+    "విధవ",
+    "విదవ",
+    "విదేవ",
+    "విధేవ",
+    "వితంతు"
+  ],
+  "pluralMultipliers": [
+    "వేలు",
+    "వేల",
+    "లక్షలు",
+    "కోట్లు",
+    "వందలు",
+    "velu",
+    "vela",
+    "lakshalu",
+    "velocity",
+    "veloo",
+    "veylu"
+  ],
   "guntaUnits": [
     "గుంటలు",
     "గుంట",
@@ -348,7 +377,13 @@
       "aayana leru",
       "విధవ",
       "విధవను",
-      "విధవని"
+      "విధవని",
+      "విధవరాలు",
+      "విధవరాలిని",
+      "vidhavaralu",
+      "vidavaralini",
+      "vidavaralu",
+      "చడిపోయారు"
     ],
     "married": [
       "వివాహిత",
@@ -358,7 +393,8 @@
       "పెళ్లి అయింది",
       "pelli ayindi",
       "pellaindi",
-      "vivahita"
+      "vivahita",
+      "వివాహం అయిపోయింది"
     ],
     "single": [
       "అవివాహిత",
@@ -416,6 +452,7 @@
       "కార్డు ఉంది",
       "నా దగ్గర ఉంది",
       "ration card undi",
+      "ration card ఉంది",
       "card undi",
       "naa daggara undi",
       "naa daggara ration card undi",
@@ -431,8 +468,10 @@
       "కార్డు లేదు",
       "నా దగ్గర లేదు",
       "ration card ledu",
+      "ration card లేదు",
       "card ledu",
       "naa daggara ledu",
+      "లేదు నా దగ్గర",
       "అప్లై చేశాను",
       "అప్లై చేసాను",
       "ఇంకా రాలేదు",
@@ -540,6 +579,7 @@
       "వేలు": 1000,
       "వేల": 1000,
       "లక్ష": 100000,
+      "లక్షా": 100000,
       "లక్షలు": 100000,
       "vanda": 100,
       "veyyi": 1000,

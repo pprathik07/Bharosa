@@ -183,18 +183,25 @@ const twoLowConfidenceOffersHelpline: RequiredCase = {
 
 const outOfScopeGetsHelpline: RequiredCase = {
   id: 'out_of_scope_gets_helpline',
-  summary: 'An unrelated question gets the out-of-scope reply with the helpline (on a call without reading the placeholder aloud); nothing is stored.',
+  summary: 'An unrelated question gets the out-of-scope reply with the helpline; on a call it goes straight to the first question instead, so a bare "Okay" never loops (D113). Nothing is stored.',
   run: (kit) => {
     const run = kit.startedWith(inputs().outOfScope);
     const last = lastTurn(run);
-    const onCall = kit.channel === 'call';
-    const reply = onCall ? 'call_out_of_scope' : 'out_of_scope';
+    const noFacts = check('no facts stored', [emptyFacts(), {}], [run.state.facts, run.state.heard]);
+    if (kit.channel === 'call') {
+      return outcome([
+        check('spoken', ['ask_age'], spokenKeys(last)),
+        check('asking the first fact', ['CONFIRM_FACT', 'age'], [run.state.state, run.state.currentFact]),
+        check('no failure logged', [], failureLogs(last)),
+        noFacts,
+      ]);
+    }
     return outcome([
-      check('spoken', [reply], spokenKeys(last)),
-      check(onCall ? 'the call never reads the placeholder aloud' : 'reply has the helpline placeholder', !onCall, spokenText(last, reply).includes(HELPLINE_PLACEHOLDER)),
+      check('spoken', ['out_of_scope'], spokenKeys(last)),
+      check('reply has the helpline placeholder', true, spokenText(last, 'out_of_scope').includes(HELPLINE_PLACEHOLDER)),
       check('still describing', 'DESCRIBE', run.state.state),
       check('failure logged', ['out_of_scope'], failureLogs(last)),
-      check('no facts stored', [emptyFacts(), {}], [run.state.facts, run.state.heard]),
+      noFacts,
     ]);
   },
 };

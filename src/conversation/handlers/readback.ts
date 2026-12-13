@@ -5,8 +5,8 @@
  * @see docs/readback-spec.md, docs/decisions.md D45
  */
 import { requiredFacts } from '../../domain/requiredFacts';
-import { coveredBy, contentTokens, tokenize, withoutFillers } from '../../extraction/lexicon';
-import type { Token } from '../../extraction/lexicon';
+import { coveredBy, contentTokens, findPhrases, tokenize, withoutFillers } from '../../extraction/lexicon';
+import type { Lexicon, Token } from '../../extraction/lexicon';
 import { matchMaritalStatus } from '../../extraction/ruleBasedExtractor';
 import { FACT_NAME_KEYS } from '../../i18n/keys';
 import type { ParseResult } from '../confirmAnswer';
@@ -40,6 +40,20 @@ function implicitAnswer(tokens: readonly Token[], ctx: MachineContext): NamedAns
   return { fact: 'maritalStatus', result: { kind: 'value', fact: 'maritalStatus', value: status } };
 }
 
+/**
+ * An owner-supplied go-ahead phrase anywhere in her reply ("nothing wrong, all is right. what next?", D97).
+ * It does not count when a "no" word follows it or a negation word comes just before it ("not next").
+ * A "no" word before it is fine: "nothing [is wrong]" says the read-back was right.
+ */
+function goAheadInside(tokens: readonly Token[], lexicon: Lexicon): boolean {
+  const { readbackGoAhead, no, negation } = lexicon.groups;
+  return findPhrases(tokens, readbackGoAhead).some((span) => {
+    const negatedAfter = findPhrases(tokens.slice(span.end), no)[0]?.start === 0;
+    const negatedBefore = findPhrases(tokens.slice(0, span.start), negation).at(-1)?.end === span.start;
+    return !negatedAfter && !negatedBefore;
+  });
+}
+
 function correct(turn: Turn, ctx: MachineContext, entry: FactEntry): Transition {
   const before = confirmedEntry(turn.state.facts, entry.fact);
   if (before !== null && contradicts(before, entry)) turn.log({ type: 'fact_overridden', fact: entry.fact });
@@ -58,7 +72,8 @@ function unclear(turn: Turn, result: ParseResult | null, bare: boolean): Transit
   const offer = turn.fail('invalid_answer');
   turn.speak(result !== null && result.kind === 'invalid' ? reaskKey(result, bare) : 'reask_rephrase');
   if (offer) turn.offerHelpline();
-  return turn.speak('readback_prompt').done();
+  // After an unclear reply the short retry, not the whole prompt again (D98).
+  return turn.speak('readback_retry').done();
 }
 
 function onNamed(turn: Turn, ctx: MachineContext, named: NamedAnswer, transcriptSource: 'speech' | 'typed'): Transition {
@@ -82,7 +97,9 @@ export function readbackReply(turn: Turn, ctx: MachineContext, text: string, sou
   if (named !== null) return onNamed(turn, ctx, named, source);
 
   // Moving on confirms nothing: every fact was already confirmed by the value she said (D45, N2).
-  if (coveredBy(tokens, [...lexicon.groups.yes, ...lexicon.groups.ack, ...lexicon.groups.proceed])) return evaluate(turn.succeed(), ctx);
+  if (coveredBy(tokens, [...lexicon.groups.yes, ...lexicon.groups.ack, ...lexicon.groups.proceed]) || goAheadInside(tokens, lexicon)) {
+    return evaluate(turn.succeed(), ctx);
+  }
 
   const content = contentTokens(tokens);
   const onlyNumbers = content.length > 0 && content.every((t) => t.kind === 'number' || lexicon.numbers.units.has(t.kind === 'word' ? t.text : ''));

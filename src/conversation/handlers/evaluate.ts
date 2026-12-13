@@ -2,7 +2,7 @@
  * @name evaluate.ts
  * @functionality Runs the rules, logs every decision, shows and speaks the results, then asks one missing fact or offers the SMS.
  * @layer conversation (pure)
- * @see docs/conversation-flow.md §6 (Evaluate), §7, docs/decisions.md D18, D43, D56
+ * @see docs/conversation-flow.md §6 (Evaluate), §7, docs/decisions.md D18, D43, D56, D123
  */
 import type { SpokenLine } from '../../domain/outputs';
 import { CONFIRMATION_ORDER, DERIVED_SOURCE } from '../../domain/requiredFacts';
@@ -21,14 +21,17 @@ function firstUnaskedMissing(results: readonly SchemeResult[], askedMissing: rea
   return null;
 }
 
-/** On screen one summary line (D43); on a call one plain verdict per scheme, no rule IDs, then the sample notice (D56, D61). */
+/**
+ * On screen one summary line (D43). On a call the same summary, then a plain verdict, with no rule IDs, only for the
+ * schemes she qualifies or may qualify for; the rest stay on screen and "why" still reads them (D61, D123).
+ */
 export function speakResults(turn: Turn, ctx: MachineContext, results: readonly SchemeResult[]): Turn {
   const cards = resultCards(results, ctx.schemes, turn.state.facts, turn.state.lang, ctx.phrase);
   turn.emit({ type: 'SHOW_RESULTS', cards });
   const lang = turn.state.lang;
-  const lines: SpokenLine[] = ctx.channel === 'call' ? cards.map((card) => callVerdict(card, lang, ctx.phrase)) : spokenResults(cards, lang, ctx.phrase);
+  const open = ctx.channel === 'call' ? cards.filter((card) => card.outcome !== 'DOES_NOT_QUALIFY') : [];
+  const lines: SpokenLine[] = [...spokenResults(cards, lang, ctx.phrase), ...open.map((card) => callVerdict(card, lang, ctx.phrase))];
   for (const line of lines) turn.emit({ type: 'SPEAK', line });
-  if (ctx.channel === 'call' && cards.some((card) => card.dataStatus === 'SAMPLE')) turn.speak('sample_notice');
   return turn;
 }
 

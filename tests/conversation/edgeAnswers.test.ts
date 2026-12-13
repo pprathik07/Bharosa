@@ -15,7 +15,8 @@ const ctx = machineContext();
 const parse = (fact: FactKey, text: string): ReturnType<typeof parseAnswer> => parseAnswer(fact, text, LEXICON);
 
 function afterChildrenQuestion(...answers: string[]): { keys: string[][]; children: unknown } {
-  let s = startedWith("My husband passed away last year, I work in people's homes", '35', 'widowed').state;
+  // 55, not 35: these runs test the count-then-ages flow, and a child of 30 for a mother of 35 is asked again (D86).
+  let s = startedWith("My husband passed away last year, I work in people's homes", '55', 'widowed').state;
   const keys: string[][] = [];
   for (const a of answers) {
     const next = reduce(s, typed(a), ctx);
@@ -45,7 +46,8 @@ describe('children: the count first, then the ages', () => {
     expect(grown.children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [25, 30] } });
     expect(afterChildrenQuestion('2', '20, 30').children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [20, 30] } });
     const repeated = afterChildrenQuestion('I have two children', 'I have two children', 'purple banana', '20 and 18');
-    expect(repeated.keys.slice(0, 3)).toEqual([['reask_child_ages'], ['reask_child_ages'], ['reask_rephrase', 'reask_child_ages']]);
+    // D99: the same count said again gets the example line instead of the same line twice.
+    expect(repeated.keys.slice(0, 3)).toEqual([['reask_child_ages'], ['reask_child_ages_example'], ['reask_rephrase', 'reask_child_ages']]);
     expect(repeated.children).toMatchObject({ status: 'confirmed', value: { count: 2, ages: [20, 18] } });
   });
 

@@ -94,11 +94,12 @@ describe('corrections by value', () => {
     expect(next.state.state).toBe('READBACK');
   });
 
-  it('anything else is a failed turn, and the prompt is said again', () => {
+  // D98: the prompt after an unclear reply is the short retry, not the whole prompt.
+  it('anything else is a failed turn, and the short retry is said', () => {
     const before = readingBack();
     const next = step(before, typed('banana'));
     expect(next.state.consecutiveFailures).toBe(before.consecutiveFailures + 1);
-    expect(next.keys).toEqual(['reask_rephrase', 'readback_prompt']);
+    expect(next.keys).toEqual(['reask_rephrase', 'readback_retry']);
   });
 
   it(`stops after ${String(MAX_READBACK_CORRECTIONS)} corrections and checks the schemes`, () => {
